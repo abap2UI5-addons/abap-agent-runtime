@@ -7,6 +7,8 @@
   // workflow generates the same way. Package 04 (ABAP Cloud entry) is not a
   // 7.02 target.
   "global": {
+    // vendored by .github/scripts/vendor-mirror.mjs - never edited here
+    "noIssues": ["/../../src/00/"],
     "files": "/../../src/**/*.*",
     "exclude": ["/src/04/"]
   },

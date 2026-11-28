@@ -50,10 +50,11 @@ const CONFIG = {
     { name: "headless-frontend", url: "https://github.com/abap2UI5/headless-frontend", ref: "main" },
   ],
   // copied into <abap2UI5>/src/<into>/: entries relative to <from>/src -
-  // the engine (01) and the apps (02); 03 and 04 are the HTTP entries
+  // the vendored ajson (00), the engine (01) and the apps (02); 03 and 04
+  // are the HTTP entries
   packages: [
     { into: "zz_headless_frontend", from: path.join(WORK, "headless-frontend"), entries: ["."] },
-    { into: "zz_agent", from: ROOT, entries: ["package.devc.xml", "01", "02"] },
+    { into: "zz_agent", from: ROOT, entries: ["package.devc.xml", "00", "01", "02"] },
   ],
 };
 

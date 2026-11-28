@@ -77,8 +77,10 @@ On top of the endpoint, the addon brings **AI at runtime** into the SAP
 system - three features built on the same snapshot engine, settings and
 audit log ([AI at runtime](#ai-at-runtime)):
 
-- a **language model client** - the Claude Messages API out of the box, any
-  provider of your own (SAP AI Core, Bedrock, a gateway) by class name;
+- a **language model client** - the Claude Messages API out of the box, an
+  OpenAI-compatible Chat Completions endpoint (OpenAI, Ollama, LM Studio,
+  vLLM, a gateway) by a setting, any provider of your own (SAP AI Core,
+  Bedrock) by class name;
 - **generative UI** - an abap2UI5 view from a sentence, over data the app
   hands over, validated against a closed vocabulary before it is built;
 - an **in-app copilot** - "ask this screen" for any opted-in app, grounded in
@@ -315,7 +317,7 @@ resumes the simulator from it.
 
 | Package | Objects |
 | --- | --- |
-| `src/01` engine | `z2ui5_if_agent_app` (opt-in), `z2ui5_cl_agent_viewxml`, `z2ui5_cl_agent_snapshot`, `z2ui5_cl_agent_session`, `z2ui5_cl_agent_settings`, `z2ui5_cl_agent_audit`, `z2ui5_cl_agent_mcp`; AI at runtime: `z2ui5_if_agent_llm`, `z2ui5_cx_agent_llm`, `z2ui5_if_agent_llm_http`, `z2ui5_cl_agent_llm` (factory, checks, audit), `z2ui5_cl_agent_llm_claude`, `z2ui5_cl_agent_llm_double`, `z2ui5_cl_agent_genui`, `z2ui5_cl_agent_gen_vocab` (generated), `z2ui5_cl_agent_assist` (copilot engine); tables `Z2UI5_T_17` (settings), `Z2UI5_T_16` (sessions), `Z2UI5_T_14` (audit), `Z2UI5_T_15` (MCP client sessions) |
+| `src/01` engine | `z2ui5_if_agent_app` (opt-in), `z2ui5_cl_agent_viewxml`, `z2ui5_cl_agent_snapshot`, `z2ui5_cl_agent_session`, `z2ui5_cl_agent_settings`, `z2ui5_cl_agent_audit`, `z2ui5_cl_agent_mcp`; AI at runtime: `z2ui5_if_agent_llm`, `z2ui5_cx_agent_llm`, `z2ui5_if_agent_llm_http`, `z2ui5_cl_agent_llm` (factory, checks, audit), `z2ui5_cl_agent_llm_claude`, `z2ui5_cl_agent_llm_openai`, `z2ui5_cl_agent_llm_double`, `z2ui5_cl_agent_genui`, `z2ui5_cl_agent_gen_vocab` (generated), `z2ui5_cl_agent_assist` (copilot engine); tables `Z2UI5_T_17` (settings), `Z2UI5_T_16` (sessions), `Z2UI5_T_14` (audit), `Z2UI5_T_15` (MCP client sessions) |
 | `src/02` apps | `z2ui5_cl_agent_app_admin` (settings), `z2ui5_cl_agent_app_audit` (audit log), `z2ui5_cl_agent_demo` (an opted-in example app, with the copilot), `z2ui5_cl_agent_genui_demo` (generative UI), `z2ui5_cl_agent_copilot` (the copilot popup) |
 | `src/03` ABAP Standard entry | `z2ui5_cl_agent_http` and the ICF node `/sap/bc/z2ui5_agent`; `z2ui5_cl_agent_llm_std` (the language model's HTTP call, `cl_http_client`) |
 | `src/04` ABAP Cloud entry | `z2ui5_cl_agent_http_cloud`; `z2ui5_cl_agent_llm_cloud` (the language model's HTTP call, `cl_web_http_client_manager`) |
@@ -468,7 +470,7 @@ user's click.
                       v v
  z2ui5_cl_agent_llm   factory + wrapper: settings, stop reasons, JSON, audit (Z2UI5_T_14)
      |
- z2ui5_if_agent_llm   z2ui5_cl_agent_llm_claude | your class (AI Core, Bedrock, ...) | the double
+ z2ui5_if_agent_llm   z2ui5_cl_agent_llm_claude | z2ui5_cl_agent_llm_openai | your class (AI Core, ...) | the double
      |
  z2ui5_if_agent_llm_http   z2ui5_cl_agent_llm_std (03, cl_http_client) | z2ui5_cl_agent_llm_cloud (04)
 ```
@@ -486,10 +488,29 @@ administrators only - every change is audited):
 | Model / effort | default `claude-opus-5-5` / `low` (thinking is always on for this model and is never configured; `output_config.effort` is the only control - `low` keeps generated views and answers interactive) |
 | Max tokens / timeout | default 16000 / 300 s (never below 120 s) |
 | Refusal fallback / beta header | default on / `server-side-fallback-2026-07-01`: the request carries `"fallbacks":"default"` and the beta header, so a refusal is retried server-side on a fallback model |
-| Provider class | default `z2ui5_cl_agent_llm_claude`; a class of your own implementing `z2ui5_if_agent_llm` (public constructor without mandatory parameters) routes every call through SAP AI Core / Generative AI Hub, Bedrock or a gateway - the checks, the JSON parsing and the audit stay the addon's |
+| Provider class | default `z2ui5_cl_agent_llm_claude`; `Z2UI5_CL_AGENT_LLM_OPENAI` for an OpenAI-compatible Chat Completions endpoint (below); a class of your own implementing `z2ui5_if_agent_llm` (public constructor without mandatory parameters) routes every call through SAP AI Core / Generative AI Hub, Bedrock or a gateway - the checks, the JSON parsing and the audit stay the addon's |
 | Audit keeps prompts and answers | default off (below) |
 | Generative UI: sample rows / repair round | default off / on |
 | In-app copilot / may propose actions | default off / off |
+
+**An OpenAI-compatible endpoint** - OpenAI, a local Ollama, LM Studio, vLLM,
+LiteLLM, a gateway in front of SAP AI Core: enter `Z2UI5_CL_AGENT_LLM_OPENAI`
+as the provider class and a **model** (there is no default - the id is the
+server's). URL default `https://api.openai.com/v1/chat/completions`, with a
+destination the path below it (default `/v1/chat/completions`); the key
+travels as `Authorization: Bearer` and may stay empty (Ollama, or a
+destination that authenticates). The request is
+`{"model","max_completion_tokens","messages":[{"role":"system",...},...],"response_format":{"type":"json_schema","json_schema":{"name":"answer","schema"}}}`
+- the system prompt as the first message, the schema only for a structured
+answer. Not sent: the effort (only some models take `reasoning_effort`, the
+others answer it with a 400), the refusal fallback and the beta header (Claude
+settings). `finish_reason` `stop` / `length` / `content_filter` and a message
+with a `refusal` are read as `end_turn` / `max_tokens` / `refusal`. An
+endpoint that wants the key in a header of its own (Azure OpenAI: `api-key`)
+is reached through a destination or a gateway that adds it. This provider
+came from abap2UI5's core, which shipped a language model seam of its own in
+1.150.0 and 1.151.0 and removed it again; it is verified by its unit tests
+against a transport double, not yet against a server.
 
 *Test call* sends one short message and shows the model, the answer and the
 tokens. The request is the Messages API, non-streaming:

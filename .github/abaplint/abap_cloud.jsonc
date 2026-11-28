@@ -3,6 +3,8 @@
   // if_http_extension, and its ICF node) is not part of this target - it
   // ships on the generated `standard` branch only.
   "global": {
+    // vendored by .github/scripts/vendor-mirror.mjs - never edited here
+    "noIssues": ["/../../src/00/"],
     "files": "/../../src/**/*.*",
     "exclude": ["/src/03/"]
   },

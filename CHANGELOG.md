@@ -16,6 +16,17 @@ and by its lint targets, not yet on a system in production use, and its API -
 `z2ui5_if_agent_app`, the MCP tool arguments, the snapshot extension
 `policy`, the settings - may still change before 1.0 (README, "Status").
 
+### An OpenAI-compatible provider
+
+- `z2ui5_cl_agent_llm_openai`: an OpenAI-compatible Chat Completions
+  endpoint (OpenAI, Ollama, LM Studio, vLLM, a gateway) as a
+  `z2ui5_if_agent_llm` - entered as the provider class in the agent
+  settings, with a model of the server's. Structured answers through
+  `response_format` `json_schema`; the effort is not sent. abap2UI5's core
+  removed its own language model seam (`z2ui5_if_ui5_llm`, in 1.150.0 and
+  1.151.0) - an app that called `z2ui5_cl_ui5_llm=>create_openai( )` or
+  `create_claude( )` calls `z2ui5_cl_agent_llm=>create( )` here.
+
 ### Namespace rename
 
 - `npm run rename` and the manual workflow `build-rename`, abap2UI5's own

@@ -852,10 +852,7 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
     SPLIT CONV string( path ) AT `/` INTO TABLE DATA(lt_seg).
     DELETE lt_seg WHERE table_line IS INITIAL.
-    " read ahead: the 7.02 downport hoists a table expression out of the
-    " condition, and "/" has no first segment
-    DATA(lv_first) = VALUE string( lt_seg[ 1 ] OPTIONAL ).
-    IF lines( lt_seg ) > 1 AND lv_first = `XX`.
+    IF lines( lt_seg ) > 1 AND lt_seg[ 1 ] = `XX`.
       DELETE lt_seg INDEX 1.
     ENDIF.
     result = concat_lines_of( table = lt_seg
@@ -2356,15 +2353,11 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
         LOOP AT ls_wire-t_arg INTO DATA(ls_arg).
           INSERT COND #( WHEN ls_arg-static = abap_true THEN ls_arg-val-str ELSE `#dynamic#` ) INTO TABLE lt_static.
         ENDLOOP.
-        " read ahead: a table expression in the condition would be hoisted in
-        " front of the IF by the 7.02 downport, where no guard protects it
-        DATA(lv_slot) = VALUE string( lt_static[ 3 ] OPTIONAL ).
-        DATA(lv_static_1) = VALUE string( lt_static[ 1 ] OPTIONAL ).
-        DATA(lv_static_2) = VALUE string( lt_static[ 2 ] OPTIONAL ).
         IF ls_wire-action = z2ui5_if_client=>cs_event-control_global
-            AND lv_static_1 = `VIEW_SLOTS` AND lv_static_2 = `destroy`
-            AND ( lv_slot = cs_model-popup OR lv_slot = cs_model-popover ).
-          push_action( VALUE #( event     = COND #( WHEN lv_slot = cs_model-popup
+            AND lines( lt_static ) >= 3
+            AND lt_static[ 1 ] = `VIEW_SLOTS` AND lt_static[ 2 ] = `destroy`
+            AND ( lt_static[ 3 ] = cs_model-popup OR lt_static[ 3 ] = cs_model-popover ).
+          push_action( VALUE #( event     = COND #( WHEN lt_static[ 3 ] = cs_model-popup
                                                     THEN cs_frontend_event-popup
                                                     ELSE cs_frontend_event-popover )
                                 label     = lv_label
@@ -2377,7 +2370,7 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
                                 model_key = ctx-model_key
                                 doc       = ctx-doc
                                 node      = node-id
-                                frontend  = lv_slot ) ).
+                                frontend  = lt_static[ 3 ] ) ).
         ELSE.
           CLEAR lt_desc.
           LOOP AT ls_wire-t_arg INTO ls_arg.

@@ -114,9 +114,6 @@ in step with every change.
   API key is write-only - `get_all( )` masks it, only the provider reads it
   (`get_llm_key( )`). Tests never call a model: `z2ui5_cl_agent_llm=>set_double( )`
   / `set_http( )`, and never a real key in code or tests.
-- **The 7.02 downport hoists table expressions** in front of the statement:
-  never put `tab[ ... ]` inside an `IF`/`COND` guarded by another condition -
-  read it ahead with `VALUE #( tab[ ... ] OPTIONAL )`.
 - **The simulator builds the delta.** `send( )` hands every pending value of
   the action's model to `z2ui5_cl_frontend_sim=>set_json( )` (the JSON
   of the value at its model path, `layer` = the action's model) and fires with

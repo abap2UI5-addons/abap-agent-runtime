@@ -1,3 +1,6 @@
 {
-  "abap2UI5/headless-frontend": { "branch": "main", "sha": "1e96a82f69b40566093d0ef7a7282158f10e51e6" }
+  "abap2UI5/headless-frontend": {
+    "branch": "main",
+    "sha": "89aeb1cd6d068fd73ee5231408930322eea3d9ba"
+  }
 }

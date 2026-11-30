@@ -83,12 +83,15 @@ in step with every change.
   abapGit pulls whole repositories, so users install the generated branches
   `standard` (main without 04) or `cloud` (main without 03) -
   `publish-branches.yaml` writes them; never commit to them.
-- **Its own ajson.** `src/00` is ajson, vendored from
-  [abap-util/mirror-ajson](https://github.com/abap-util/mirror-ajson) by
-  `.github/scripts/vendor-mirror.mjs` and renamed to this addon's names
+- **Its own ajson.** `src/00` is ajson, vendored from abap-util itself
+  ([abap-util/abap-util](https://github.com/abap-util/abap-util), its
+  `src/00/01`: `zabaputil_cl_util_ajs`, `zabaputil_if_util_ajs_types`, ...)
+  by `.github/scripts/vendor-mirror.mjs` and renamed to this addon's names
   (`z2ui5_cl_agent_ajs`, `z2ui5_if_agent_ajs`, ..., the table is
   `.github/vendor-mirror.json`) - the same script abap2UI5 uses for its own
-  copy. Never edit `src/00` by hand; the core's ajson is the framework's
+  copy; abap-util takes it from its mirror, consumers take it from abap-util.
+  `node .github/scripts/vendor-mirror.mjs --check <abap-util checkout>` shows
+  whether the copy is in sync; `vendor-mirror.yaml` refreshes it monthly. Never edit `src/00` by hand; the core's ajson is the framework's
   internal and not used here.
 - **Engine vs. apps.** Package 01 may use abap2UI5 internals
   (`z2ui5_cl_ui5_util_context`, `z2ui5_cl_ui5_util_http`,

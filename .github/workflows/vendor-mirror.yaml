@@ -1,9 +1,10 @@
 name: vendor-mirror
 
-# Refreshes the vendored copy (see .github/vendor-mirror.json) from abap-util's
-# mirror repositories and opens a pull request with the diff - none when
-# nothing changed. .github/scripts/vendor-mirror.mjs clones the mirrors, takes
-# the objects this repository uses and renames each one to its name here.
+# Refreshes the vendored copy (see .github/vendor-mirror.json) from abap-util
+# (abap-util/abap-util, src/00/01) and opens a pull request with the diff -
+# none when nothing changed. .github/scripts/vendor-mirror.mjs clones
+# abap-util, takes the objects this repository uses and renames each one to
+# its name here.
 
 on:
   schedule:
@@ -30,5 +31,5 @@ jobs:
       with:
         title: vendor-mirror-update
         branch: vendor-mirror-update
-        commit-message: Refresh the vendored copy from abap-util's mirrors
+        commit-message: Refresh the vendored copy from abap-util
         body: Automated run of .github/scripts/vendor-mirror.mjs.

@@ -449,7 +449,6 @@ CLASS z2ui5_cl_agent_session DEFINITION PUBLIC FINAL CREATE PUBLIC.
         off           TYPE i
       EXPORTING
         found         TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE ty_s_val.
 
     METHODS send
@@ -665,8 +664,10 @@ CLASS z2ui5_cl_agent_session IMPLEMENTATION.
         IF lv_app IS INITIAL.
           fail( `pass app - the class to start (app_list names the apps enabled for agents)` ).
         ENDIF.
-        IF z2ui5_cl_agent_settings=>check_app( EXPORTING app    = lv_app
-                                               IMPORTING reason = lv_reason ) = abap_false.
+        z2ui5_cl_agent_settings=>check_app( EXPORTING app    = lv_app
+                                            IMPORTING reason = lv_reason
+                                                      result = DATA(lv_allowed) ).
+        IF lv_allowed = abap_false.
           LOOP AT z2ui5_cl_agent_settings=>get_apps( ) INTO DATA(ls_app).
             INSERT ls_app-app INTO TABLE lt_name.
           ENDLOOP.
@@ -978,8 +979,10 @@ CLASS z2ui5_cl_agent_session IMPLEMENTATION.
             fail( |the screen of draft { draft } cannot be restored - { lx_resume->get_text( ) }| ).
         ENDTRY.
         DATA(lv_app) = mo_sim->get_app( ).
-        IF z2ui5_cl_agent_settings=>check_app( EXPORTING app    = lv_app
-                                               IMPORTING reason = lv_reason ) = abap_false.
+        z2ui5_cl_agent_settings=>check_app( EXPORTING app    = lv_app
+                                            IMPORTING reason = lv_reason
+                                                      result = DATA(lv_allowed) ).
+        IF lv_allowed = abap_false.
           " the restore ran the app's main( ) - what it left open goes, as
           " for a screen that cannot be continued (a stateful app is not
           " rolled back by abap2UI5, and the caller's commit kept it)
@@ -1560,8 +1563,9 @@ CLASS z2ui5_cl_agent_session IMPLEMENTATION.
     DATA lt_plan TYPE z2ui5_cl_agent_snapshot=>ty_t_pending.
 
     LOOP AT t_value INTO DATA(ls_value).
-      DATA(ls_target) = mo_snap->resolve_target( EXPORTING key   = ls_value-key
-                                                 IMPORTING found = lv_found ).
+      mo_snap->resolve_target( EXPORTING key    = ls_value-key
+                               IMPORTING found  = lv_found
+                                         result = DATA(ls_target) ).
       IF lv_found = abap_false.
         fail( |no field '{ z2ui5_cl_agent_viewxml=>echo( ls_value-key ) }' on this screen - { field_help( ) }| ).
       ENDIF.
@@ -2188,9 +2192,10 @@ CLASS z2ui5_cl_agent_session IMPLEMENTATION.
       WHILE lv_start >= lv_after AND lv_tern = abap_false.
         lv_end = lv_start + 1.
         WHILE lv_end <= lv_len AND lv_tern = abap_false.
-          ls_lit = tail_literal( EXPORTING val   = lv_src
-                                           off   = lv_end
-                                 IMPORTING found = lv_found ).
+          tail_literal( EXPORTING val    = lv_src
+                                  off    = lv_end
+                        IMPORTING found  = lv_found
+                                  result = ls_lit ).
           IF lv_found = abap_true.
             lv_tern = abap_true.
           ELSE.
@@ -2384,6 +2389,7 @@ CLASS z2ui5_cl_agent_session IMPLEMENTATION.
 
   METHOD tail_literal.
 
+    CLEAR result.
     " \s*:\s*('...'|"..."|null|-?\d+(\.\d+)?)\s*$ at off
     found = abap_false.
     DATA(lv_len) = strlen( val ).

@@ -129,7 +129,6 @@ CLASS z2ui5_cl_agent_mcp DEFINITION PUBLIC FINAL CREATE PUBLIC.
       EXPORTING
         error_code    TYPE i
         error_text    TYPE string
-      RETURNING
         VALUE(result) TYPE string.
 
     "! Names the audit entries after the session's client. Answers false
@@ -502,10 +501,11 @@ CLASS z2ui5_cl_agent_mcp IMPLEMENTATION.
             result = rpc_result( id     = lv_id
                                  result = get_tools( ) ).
           WHEN `tools/call`.
-            DATA(lv_result) = tools_call( EXPORTING io_json    = io_json
-                                                    path       = path
-                                          IMPORTING error_code = lv_code
-                                                    error_text = lv_text ).
+            tools_call( EXPORTING io_json    = io_json
+                                  path       = path
+                        IMPORTING error_code = lv_code
+                                  error_text = lv_text
+                                  result     = DATA(lv_result) ).
             result = COND #( WHEN lv_code IS NOT INITIAL
                              THEN rpc_error( id   = lv_id
                                              code = lv_code
@@ -582,6 +582,7 @@ CLASS z2ui5_cl_agent_mcp IMPLEMENTATION.
     DATA lv_values TYPE string.
     DATA lv_args TYPE string.
 
+    CLEAR result.
     CLEAR error_code.
     DATA(lv_name) = io_json->get_string( |{ path }/params/name| ).
     DATA(lv_base) = |{ path }/params/arguments|.

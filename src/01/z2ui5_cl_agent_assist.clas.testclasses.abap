@@ -424,7 +424,9 @@ CLASS ltcl_copilot IMPLEMENTATION.
                                                    app       = c_demo
                                                    event     = z2ui5_cl_agent_copilot=>c_event )-policy
         exp = z2ui5_if_agent_app=>cs_policy-forbidden ).
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_agent_settings=>check_app( `Z2UI5_CL_AGENT_COPILOT` ) ).
+    z2ui5_cl_agent_settings=>check_app( EXPORTING app    = `Z2UI5_CL_AGENT_COPILOT`
+                                        IMPORTING result = DATA(lv_allowed) ).
+    cl_abap_unit_assert=>assert_false( lv_allowed ).
 
   ENDMETHOD.
 

@@ -320,7 +320,6 @@ CLASS z2ui5_cl_agent_genui DEFINITION PUBLIC FINAL CREATE PRIVATE.
         field         TYPE string
       EXPORTING
         found         TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE string.
 
     METHODS check_excluded
@@ -938,6 +937,7 @@ CLASS z2ui5_cl_agent_genui IMPLEMENTATION.
 
   METHOD struct_path.
 
+    CLEAR result.
     found = abap_false.
     LOOP AT mt_dataset INTO DATA(ls_dataset) WHERE is_table = abap_false. "#EC CI_SORTSEQ
       IF line_exists( ls_dataset-t_field[ name = field ] ). "#EC CI_SORTSEQ
@@ -1554,8 +1554,9 @@ CLASS z2ui5_cl_agent_genui IMPLEMENTATION.
         IF node-scope IS NOT INITIAL.
           INSERT |$\{{ lv_arg }\}| INTO TABLE lt_arg.
         ELSE.
-          DATA(lv_struct_path) = struct_path( EXPORTING field = lv_arg
-                                              IMPORTING found = DATA(lv_struct_found) ).
+          struct_path( EXPORTING field  = lv_arg
+                       IMPORTING found  = DATA(lv_struct_found)
+                                 result = DATA(lv_struct_path) ).
           IF lv_struct_found = abap_true.
             INSERT |$\{{ lv_struct_path }/{ lv_arg }\}| INTO TABLE lt_arg.
           ENDIF.

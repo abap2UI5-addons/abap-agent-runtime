@@ -288,7 +288,6 @@ CLASS z2ui5_cl_agent_snapshot DEFINITION PUBLIC FINAL CREATE PUBLIC.
         key           TYPE clike
       EXPORTING
         found         TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE ty_s_target.
 
     "! Whether the value a key names is protected - never shown to a
@@ -553,7 +552,6 @@ CLASS z2ui5_cl_agent_snapshot DEFINITION PUBLIC FINAL CREATE PUBLIC.
         row           TYPE string OPTIONAL
       EXPORTING
         binding       TYPE z2ui5_cl_agent_viewxml=>ty_s_binding
-      RETURNING
         VALUE(result) TYPE ty_s_val.
 
     METHODS bool
@@ -617,7 +615,6 @@ CLASS z2ui5_cl_agent_snapshot DEFINITION PUBLIC FINAL CREATE PUBLIC.
       EXPORTING
         found         TYPE abap_bool
         required      TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE string.
 
     METHODS choice_values
@@ -627,7 +624,6 @@ CLASS z2ui5_cl_agent_snapshot DEFINITION PUBLIC FINAL CREATE PUBLIC.
         spec          TYPE ty_s_spec
       EXPORTING
         found         TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE ty_t_choice.
 
     METHODS item_controls
@@ -768,7 +764,6 @@ CLASS z2ui5_cl_agent_snapshot DEFINITION PUBLIC FINAL CREATE PUBLIC.
         agg           TYPE string
         kind          TYPE string
         dialog        TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE abap_bool.
 
     CLASS-METHODS text_props
@@ -1058,6 +1053,7 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
   METHOD resolve_target.
 
+    CLEAR result.
     found = abap_false.
     LOOP AT mt_field TRANSPORTING NO FIELDS WHERE id = key. "#EC CI_SORTSEQ
       found = abap_true.
@@ -1112,8 +1108,9 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
     DATA lv_found TYPE abap_bool.
 
-    DATA(ls_target) = resolve_target( EXPORTING key   = key
-                                      IMPORTING found = lv_found ).
+    resolve_target( EXPORTING key    = key
+                    IMPORTING found  = lv_found
+                              result = DATA(ls_target) ).
     IF lv_found = abap_false.
       result = key_sensitive( app = mv_app
                               key = key ).
@@ -1521,13 +1518,16 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
           OR z2ui5_cl_agent_viewxml=>control_name( ls_node ) <> `sap.m.Label`.
         CONTINUE.
       ENDIF.
-      DATA(lv_for) = z2ui5_cl_agent_viewxml=>attr( node = ls_node
-                                                  name = `labelFor` ).
+      z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_node
+                                              name   = `labelFor`
+                                    IMPORTING result = DATA(lv_for) ).
       IF lv_for IS INITIAL.
         CONTINUE.
       ENDIF.
-      DATA(ls_b) = z2ui5_cl_agent_viewxml=>parse_binding( z2ui5_cl_agent_viewxml=>attr( node = ls_node
-                                                                                         name = `text` ) ).
+      z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_node
+                                              name   = `text`
+                                    IMPORTING result = DATA(lv_text_raw) ).
+      DATA(ls_b) = z2ui5_cl_agent_viewxml=>parse_binding( lv_text_raw ).
       DATA(lv_text) = ``.
       IF ls_b-kind = z2ui5_cl_agent_viewxml=>cs_binding-literal.
         lv_text = ls_b-value.
@@ -1542,8 +1542,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       DELETE lr_doc->t_lblreq WHERE table_line = lv_for.  "#EC CI_SORTSEQ
       INSERT VALUE #( name  = lv_for
                       value = lv_text ) INTO TABLE lr_doc->t_lblfor.
-      IF z2ui5_cl_agent_viewxml=>attr( node = ls_node
-                                       name = `required` ) = `true`.
+      z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_node
+                                              name   = `required`
+                                    IMPORTING result = DATA(lv_required) ).
+      IF lv_required = `true`.
         INSERT lv_for INTO TABLE lr_doc->t_lblreq.
       ENDIF.
     ENDLOOP.
@@ -1552,6 +1554,7 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
   METHOD label_for.
 
+    CLEAR result.
     found = abap_false.
     READ TABLE mt_doc INDEX ctx-doc INTO DATA(ls_doc).
     IF sy-subrc <> 0 OR id IS INITIAL.
@@ -1600,6 +1603,7 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
     DATA lt_ref TYPE z2ui5_cl_agent_viewxml=>ty_t_ref_val.
     DATA lv_text TYPE string.
 
+    CLEAR result.
     binding = z2ui5_cl_agent_viewxml=>parse_binding( raw ).
     result-kind = z2ui5_cl_agent_viewxml=>cs_kind-undefined.
 
@@ -1665,16 +1669,18 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
     DATA lv_found TYPE abap_bool.
 
-    DATA(lv_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = node
-                                                           name  = name
-                                                 IMPORTING found = lv_found ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = name
+                                  IMPORTING found  = lv_found
+                                            result = DATA(lv_raw) ).
     IF lv_found = abap_false.
       result = default_value.
       RETURN.
     ENDIF.
-    DATA(ls_val) = resolve( raw = lv_raw
-                            ctx = ctx
-                            row = row ).
+    resolve( EXPORTING raw    = lv_raw
+                       ctx    = ctx
+                       row    = row
+             IMPORTING result = DATA(ls_val) ).
     CASE ls_val-kind.
       WHEN z2ui5_cl_agent_viewxml=>cs_kind-undefined OR z2ui5_cl_agent_viewxml=>cs_kind-null OR space.
         result = default_value.
@@ -1694,9 +1700,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
   METHOD text_of_raw.
 
-    DATA(ls_val) = resolve( raw = raw
-                            ctx = ctx
-                            row = row ).
+    resolve( EXPORTING raw    = raw
+                       ctx    = ctx
+                       row    = row
+             IMPORTING result = DATA(ls_val) ).
     IF ls_val-kind = z2ui5_cl_agent_viewxml=>cs_kind-undefined OR ls_val-kind = z2ui5_cl_agent_viewxml=>cs_kind-null.
       RETURN.
     ENDIF.
@@ -1708,9 +1715,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
     DATA lv_found TYPE abap_bool.
 
-    DATA(lv_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = node
-                                                           name  = name
-                                                 IMPORTING found = lv_found ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = name
+                                  IMPORTING found  = lv_found
+                                            result = DATA(lv_raw) ).
     IF lv_found = abap_false.
       RETURN.
     ENDIF.
@@ -1730,9 +1738,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
                              id  = lv_child ).
       IF z2ui5_cl_agent_viewxml=>is_aggregation( ls_child ) = abap_false.
         DATA(lv_name) = z2ui5_cl_agent_viewxml=>control_name( ls_child ).
-        DATA(lv_for) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = ls_child
-                                                               name  = `labelFor`
-                                                     IMPORTING found = lv_found ).
+        z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_child
+                                                name   = `labelFor`
+                                      IMPORTING found  = lv_found
+                                                result = DATA(lv_for) ).
         IF lv_name = `sap.m.Label` AND lv_for IS INITIAL.
           IF bool( node          = ls_child
                    name          = `visible`
@@ -1853,10 +1862,12 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    IF table_spec( EXPORTING name   = lv_name
-                   IMPORTING agg    = lv_agg
-                             kind   = lv_kind
-                             dialog = lv_dialog ) = abap_true AND ctx-row_table IS INITIAL.
+    table_spec( EXPORTING name   = lv_name
+                IMPORTING agg    = lv_agg
+                          kind   = lv_kind
+                          dialog = lv_dialog
+                          result = DATA(lv_is_table) ).
+    IF lv_is_table = abap_true AND ctx-row_table IS INITIAL.
       table( node   = ls_node
              ctx    = ls_c
              name   = lv_name
@@ -1868,9 +1879,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
     IF lv_name = `sap.ui.layout.form.FormElement`.
       DATA(lv_label) = 0.
-      DATA(lv_label_attr) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = ls_node
-                                                                    name  = `label`
-                                                          IMPORTING found = lv_found ).
+      z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_node
+                                              name   = `label`
+                                    IMPORTING found  = lv_found
+                                              result = DATA(lv_label_attr) ).
       IF lv_found = abap_true.
         lv_label = label_new( text     = text_of_raw( raw = lv_label_attr
                                                       ctx = ctx )
@@ -1950,8 +1962,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
                                    ctx  = ctx ).
           IF lv_part IS NOT INITIAL.
             INSERT lv_part INTO TABLE lt_parts.
-            INSERT LINES OF text_paths( z2ui5_cl_agent_viewxml=>attr( node = ls_node
-                                                                      name = lv_prop ) ) INTO TABLE lt_source.
+            z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_node
+                                                    name   = lv_prop
+                                          IMPORTING result = DATA(lv_prop_raw) ).
+            INSERT LINES OF text_paths( lv_prop_raw ) INTO TABLE lt_source.
           ENDIF.
         ENDLOOP.
         DATA(lv_text) = concat_lines_of( table = lt_parts
@@ -1988,11 +2002,13 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
     DATA lv_found TYPE abap_bool.
 
-    DATA(lv_id) = z2ui5_cl_agent_viewxml=>attr( node = node
-                                               name = `id` ).
-    DATA(lv_for) = label_for( EXPORTING ctx   = ctx
-                                        id    = lv_id
-                              IMPORTING found = lv_found ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = `id`
+                                  IMPORTING result = DATA(lv_id) ).
+    label_for( EXPORTING ctx    = ctx
+                         id     = lv_id
+               IMPORTING found  = lv_found
+                         result = DATA(lv_for) ).
     IF lv_found = abap_true.
       result = lv_for.
       RETURN.
@@ -2010,8 +2026,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    IF spec-text_label = abap_true AND z2ui5_cl_agent_viewxml=>attr( node = node
-                                                                     name = `text` ) IS NOT INITIAL.
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = `text`
+                                  IMPORTING result = DATA(lv_text_raw) ).
+    IF spec-text_label = abap_true AND lv_text_raw IS NOT INITIAL.
       result = text_of( node = node
                         name = `text`
                         ctx  = ctx ).
@@ -2051,10 +2069,13 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(ls_value) = resolve( EXPORTING raw     = z2ui5_cl_agent_viewxml=>attr( node = node
-                                                                               name = lv_prop )
-                                        ctx     = ctx
-                              IMPORTING binding = ls_binding ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = lv_prop
+                                  IMPORTING result = DATA(lv_raw) ).
+    resolve( EXPORTING raw     = lv_raw
+                       ctx     = ctx
+             IMPORTING binding = ls_binding
+                       result  = DATA(ls_value) ).
     IF ls_binding-kind <> z2ui5_cl_agent_viewxml=>cs_binding-path.
       " a literal or computed value: nothing to fill
       RETURN.
@@ -2071,12 +2092,14 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
     DATA(lv_label) = label_of( node = node
                                ctx  = ctx
                                spec = spec ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = `type`
+                                  IMPORTING result = DATA(lv_input_type) ).
     DATA(lv_kind) = kind_from_type( ls_binding-type ).
     IF lv_kind IS INITIAL.
       lv_kind = spec-kind.
       IF lv_kind = `input`.
-        lv_kind = SWITCH #( z2ui5_cl_agent_viewxml=>attr( node = node
-                                                          name = `type` )
+        lv_kind = SWITCH #( lv_input_type
                             WHEN `Number`   THEN `number`
                             WHEN `Date`     THEN `date`
                             WHEN `Time`     THEN `time`
@@ -2100,9 +2123,11 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
                                    ctx           = ctx
                                    default_value = abap_false ) = abap_false ).
     ENDIF.
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = `id`
+                                  IMPORTING result = DATA(lv_id) ).
     label_for( EXPORTING ctx      = ctx
-                         id       = z2ui5_cl_agent_viewxml=>attr( node = node
-                                                                  name = `id` )
+                         id       = lv_id
                IMPORTING found    = lv_found
                          required = lv_required ).
     READ TABLE mt_label INDEX ctx-label INTO DATA(ls_label).
@@ -2129,13 +2154,13 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
                                        model_key = ctx-model_key
                                        doc       = ctx-doc
                                        node      = node-id
-                                       secret    = xsdbool( z2ui5_cl_agent_viewxml=>attr( node = node
-                                                                                          name = `type` ) = `Password` ) ).
+                                       secret    = xsdbool( lv_input_type = `Password` ) ).
     IF spec-items IS NOT INITIAL.
-      DATA(lt_values) = choice_values( EXPORTING node  = node
-                                                 ctx   = ctx
-                                                 spec  = spec
-                                       IMPORTING found = lv_found ).
+      choice_values( EXPORTING node   = node
+                               ctx    = ctx
+                               spec   = spec
+                     IMPORTING found  = lv_found
+                               result = DATA(lt_values) ).
       IF lv_found = abap_true.
         IF lines( lt_values ) > c_max_values.
           note( |field { ls_field-id } ({ ls_field-label }): { lines( lt_values ) } choices, the first { c_max_values } listed| ).
@@ -2208,6 +2233,7 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
     DATA lv_found TYPE abap_bool.
 
+    CLEAR result.
     found = abap_false.
     DATA(lt_items) = item_controls( node = node
                                     ctx  = ctx
@@ -2224,9 +2250,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lv_items_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = node
-                                                                 name  = `items`
-                                                       IMPORTING found = lv_found ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = `items`
+                                  IMPORTING found  = lv_found
+                                            result = DATA(lv_items_raw) ).
     DATA(lv_bpath) = ``.
     IF lv_found = abap_true.
       DATA(ls_bound) = z2ui5_cl_agent_viewxml=>parse_binding( lv_items_raw ).
@@ -2435,9 +2462,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       ENDIF.
     ENDIF.
     LOOP AT VALUE string_table( ( `text` ) ( `title` ) ( `tooltip` ) ( `headerText` ) ( `ariaLabel` ) ) INTO DATA(lv_prop).
-      DATA(lv_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = node
-                                                             name  = lv_prop
-                                                   IMPORTING found = lv_found ).
+      z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                              name   = lv_prop
+                                    IMPORTING found  = lv_found
+                                              result = DATA(lv_raw) ).
       IF lv_found = abap_false.
         CONTINUE.
       ENDIF.
@@ -2454,15 +2482,17 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDLOOP.
-    DATA(lv_icon) = z2ui5_cl_agent_viewxml=>attr( node = node
-                                                 name = `icon` ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = `icon`
+                                  IMPORTING result = DATA(lv_icon) ).
     IF lv_icon IS NOT INITIAL
         AND z2ui5_cl_agent_viewxml=>parse_binding( lv_icon )-kind = z2ui5_cl_agent_viewxml=>cs_binding-literal.
       result = icon_name( lv_icon ).
       RETURN.
     ENDIF.
-    DATA(lv_type) = z2ui5_cl_agent_viewxml=>attr( node = node
-                                                 name = `type` ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = `type`
+                                  IMPORTING result = DATA(lv_type) ).
     IF ctx-row_table IS NOT INITIAL AND lv_type IS NOT INITIAL
         AND z2ui5_cl_agent_viewxml=>parse_binding( lv_type )-kind = z2ui5_cl_agent_viewxml=>cs_binding-literal.
       result = |row { trigger } ({ lv_type })|.
@@ -2478,8 +2508,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
   METHOD message_manager.
 
-    DATA(ls_b) = z2ui5_cl_agent_viewxml=>parse_binding( z2ui5_cl_agent_viewxml=>attr( node = node
-                                                                                       name = `items` ) ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = `items`
+                                  IMPORTING result = DATA(lv_items_raw) ).
+    DATA(ls_b) = z2ui5_cl_agent_viewxml=>parse_binding( lv_items_raw ).
     IF ls_b-kind <> z2ui5_cl_agent_viewxml=>cs_binding-path OR ls_b-model IS NOT INITIAL OR ls_b-relative = abap_true.
       RETURN.
     ENDIF.
@@ -2554,9 +2586,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
 
-    DATA(lv_items_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = node
-                                                                 name  = `items`
-                                                       IMPORTING found = lv_found ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = `items`
+                                  IMPORTING found  = lv_found
+                                            result = DATA(lv_items_raw) ).
     IF lv_found = abap_false.
       LOOP AT lt_items INTO lv_item.
         INSERT lv_item INTO TABLE lt_entry_item.
@@ -2608,9 +2641,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       DATA(ls_item) = node( doc = ctx-doc
                             id  = lv_item ).
       " the item's type; absent (or empty) is UI5's default, Error
-      DATA(lv_type_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = ls_item
-                                                                  name  = `type`
-                                                        IMPORTING found = lv_found ).
+      z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_item
+                                              name   = `type`
+                                    IMPORTING found  = lv_found
+                                              result = DATA(lv_type_raw) ).
       DATA(lv_type_value) = COND string( WHEN lv_found = abap_false THEN `Error`
                                          ELSE text_of_raw( raw = lv_type_raw
                                                            ctx = ctx
@@ -2685,9 +2719,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
     DATA lv_template TYPE i.
     DATA lt_columns TYPE z2ui5_cl_agent_viewxml=>ty_t_int.
 
-    DATA(lv_bound_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = node
-                                                                 name  = agg
-                                                       IMPORTING found = lv_found ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                            name   = agg
+                                  IMPORTING found  = lv_found
+                                            result = DATA(lv_bound_raw) ).
     DATA(lv_bpath) = ``.
     DATA(lv_bmodel) = ``.
     DATA(lv_brelative) = abap_false.
@@ -2920,8 +2955,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       DATA(lv_col_name) = |COL{ lv_cell_index }|.
       IF lv_prop IS NOT INITIAL.
         ls_spec_cell-has_binding = abap_true.
-        ls_spec_cell-binding = z2ui5_cl_agent_viewxml=>parse_binding( z2ui5_cl_agent_viewxml=>attr( node = ls_cn
-                                                                                                     name = lv_prop ) ).
+        z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_cn
+                                                name   = lv_prop
+                                      IMPORTING result = DATA(lv_cell_raw) ).
+        ls_spec_cell-binding = z2ui5_cl_agent_viewxml=>parse_binding( lv_cell_raw ).
         IF ls_spec_cell-binding-kind = z2ui5_cl_agent_viewxml=>cs_binding-path
             AND ls_spec_cell-binding-relative = abap_true AND ls_spec_cell-binding-model IS INITIAL.
           lv_col_name = ls_spec_cell-binding-path.
@@ -2974,10 +3011,11 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
                                                  sub = `Single` ) >= 0 THEN `Single`
                                       ELSE `None` ).
     IF lv_template > 0.
-      DATA(lv_sel_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = node( doc = ctx-doc
-                                                                               id  = lv_template )
-                                                                 name  = `selected`
-                                                       IMPORTING found = lv_found ).
+      z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node( doc = ctx-doc
+                                                             id  = lv_template )
+                                              name   = `selected`
+                                    IMPORTING found  = lv_found
+                                              result = DATA(lv_sel_raw) ).
       IF lv_found = abap_true.
         DATA(ls_sb) = z2ui5_cl_agent_viewxml=>parse_binding( lv_sel_raw ).
         IF ls_sb-kind = z2ui5_cl_agent_viewxml=>cs_binding-path AND ls_sb-relative = abap_true AND ls_sb-model IS INITIAL.
@@ -3033,11 +3071,14 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       LOOP AT ls_table-t_cellspec INTO DATA(ls_cs).
         DATA(ls_val) = VALUE ty_s_val( kind = z2ui5_cl_agent_viewxml=>cs_kind-null ).
         IF ls_cs-prop IS NOT INITIAL.
-          ls_val = resolve( raw = z2ui5_cl_agent_viewxml=>attr( node = node( doc = ctx-doc
-                                                                             id  = ls_cs-node )
-                                                                name = ls_cs-prop )
-                            ctx = ctx
-                            row = lv_row ).
+          z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node( doc = ctx-doc
+                                                                 id  = ls_cs-node )
+                                                  name   = ls_cs-prop
+                                        IMPORTING result = DATA(lv_cs_raw) ).
+          resolve( EXPORTING raw    = lv_cs_raw
+                             ctx    = ctx
+                             row    = lv_row
+                   IMPORTING result = ls_val ).
         ENDIF.
         INSERT VALUE #( name = ls_cs-name
                         val  = ls_val ) INTO TABLE ls_row-t_cell.
@@ -3226,9 +3267,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
     ENDIF.
     DATA(ls_node) = node( doc = ls_action-doc
                           id  = ls_action-node ).
-    DATA(lv_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = ls_node
-                                                           name  = prop
-                                                 IMPORTING found = lv_found ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_node
+                                            name   = prop
+                                  IMPORTING found  = lv_found
+                                            result = DATA(lv_raw) ).
     IF lv_found = abap_false.
       RETURN.
     ENDIF.
@@ -3246,9 +3288,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
     IF ls_binding-kind = z2ui5_cl_agent_viewxml=>cs_binding-composite.
       RETURN.
     ENDIF.
-    result = resolve( raw = lv_raw
-                      ctx = ls_ctx
-                      row = lv_row ).
+    resolve( EXPORTING raw    = lv_raw
+                       ctx    = ls_ctx
+                       row    = lv_row
+             IMPORTING result = result ).
 
   ENDMETHOD.
 
@@ -3261,10 +3304,11 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
     IF sy-subrc <> 0 OR node = 0.
       RETURN.
     ENDIF.
-    DATA(lv_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = me->node( doc = ls_table-doc
-                                                                             id  = node )
-                                                           name  = prop
-                                                 IMPORTING found = lv_found ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = me->node( doc = ls_table-doc
+                                                               id  = node )
+                                            name   = prop
+                                  IMPORTING found  = lv_found
+                                            result = DATA(lv_raw) ).
     IF lv_found = abap_false.
       RETURN.
     ENDIF.
@@ -3274,10 +3318,11 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
     DATA(ls_ctx) = VALUE ty_s_ctx( doc       = ls_table-doc
                                    layer     = ls_table-layer
                                    model_key = ls_table-model_key ).
-    result = resolve( raw = lv_raw
-                      ctx = ls_ctx
-                      row = tree_path( model_key = ls_table-model_key
-                                       path      = |{ ls_table-path }/{ row }| ) ).
+    resolve( EXPORTING raw    = lv_raw
+                       ctx    = ls_ctx
+                       row    = tree_path( model_key = ls_table-model_key
+                                                path      = |{ ls_table-path }/{ row }| )
+             IMPORTING result = result ).
 
   ENDMETHOD.
 
@@ -3294,9 +3339,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
       ENDLOOP.
       RETURN.
     ENDIF.
-    DATA(lv_visible) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = ls_node
-                                                               name  = `visible`
-                                                     IMPORTING found = lv_found ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_node
+                                            name   = `visible`
+                                  IMPORTING found  = lv_found
+                                            result = DATA(lv_visible) ).
     IF lv_found = abap_true AND condense( lv_visible ) = `false`.
       RETURN.
     ENDIF.
@@ -3327,9 +3373,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
     ENDIF.
     DATA(ls_col) = node( doc = ctx-doc
                          id  = col ).
-    DATA(lv_header) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = ls_col
-                                                              name  = `header`
-                                                    IMPORTING found = lv_found ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_col
+                                            name   = `header`
+                                  IMPORTING found  = lv_found
+                                            result = DATA(lv_header) ).
     IF lv_found = abap_true.
       result = text_of_raw( raw = lv_header
                             ctx = ctx ).
@@ -3437,9 +3484,10 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
     ENDIF.
     LOOP AT VALUE string_table( ( `text` ) ( `title` ) ( `number` ) ( `value` ) ( `displayValue` ) ( `percentValue` )
                                 ( `state` ) ( `selected` ) ( `src` ) ( `htmlText` ) ) INTO lv_prop.
-      DATA(lv_raw) = z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = node
-                                                             name  = lv_prop
-                                                   IMPORTING found = lv_found ).
+      z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = node
+                                              name   = lv_prop
+                                    IMPORTING found  = lv_found
+                                              result = DATA(lv_raw) ).
       IF lv_found = abap_true AND z2ui5_cl_agent_viewxml=>has_wire( lv_raw ) = abap_false.
         result = lv_prop.
         RETURN.
@@ -3511,6 +3559,7 @@ CLASS z2ui5_cl_agent_snapshot IMPLEMENTATION.
 
   METHOD table_spec.
 
+    CLEAR result.
     " the list controls whose bound aggregation is a table of rows
     result = abap_true.
     CASE name.

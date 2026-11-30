@@ -289,7 +289,9 @@ CLASS ltcl_session IMPLEMENTATION.
     z2ui5_cl_agent_settings=>save( kind  = z2ui5_cl_agent_settings=>cs_kind-app
                                    app   = `Z2UI5_CL_UI5_APP_HI_*`
                                    value = z2ui5_cl_agent_settings=>cs_app_rule-allow ).
-    cl_abap_unit_assert=>assert_true( z2ui5_cl_agent_settings=>check_app( `Z2UI5_CL_UI5_APP_HI_WORLD` ) ).
+    z2ui5_cl_agent_settings=>check_app( EXPORTING app    = `Z2UI5_CL_UI5_APP_HI_WORLD`
+                                        IMPORTING result = DATA(lv_allowed) ).
+    cl_abap_unit_assert=>assert_true( lv_allowed ).
     " ... and a deny rule wins over the interface
     z2ui5_cl_agent_settings=>save( kind  = z2ui5_cl_agent_settings=>cs_kind-app
                                    app   = c_app
@@ -532,9 +534,10 @@ CLASS ltcl_session IMPLEMENTATION.
     ok( ls_typed ).
     DATA(lo_demo) = NEW z2ui5_cl_agent_demo( ).
     lo_demo->note = `typed by the user`.
-    DATA(lt_written) = z2ui5_cl_agent_assist=>apply_pending( EXPORTING session   = ls_typed-session
-                                                                       app       = lo_demo
-                                                             IMPORTING t_refused = lt_refused ).
+    z2ui5_cl_agent_assist=>apply_pending( EXPORTING session   = ls_typed-session
+                                                    app       = lo_demo
+                                          IMPORTING t_refused = lt_refused
+                                                    result    = DATA(lt_written) ).
     cl_abap_unit_assert=>assert_equals( exp = `typed by the user`
                                         act = lo_demo->note ).
     cl_abap_unit_assert=>assert_initial( lt_written ).

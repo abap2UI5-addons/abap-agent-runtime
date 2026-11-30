@@ -191,7 +191,6 @@ CLASS z2ui5_cl_agent_viewxml DEFINITION PUBLIC FINAL CREATE PUBLIC.
         name          TYPE clike
       EXPORTING
         found         TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE string.
 
     CLASS-METHODS parse_binding
@@ -336,7 +335,6 @@ CLASS z2ui5_cl_agent_viewxml DEFINITION PUBLIC FINAL CREATE PUBLIC.
         val           TYPE clike
       EXPORTING
         found         TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE string.
 
     CLASS-METHODS split_args
@@ -437,7 +435,6 @@ CLASS z2ui5_cl_agent_viewxml DEFINITION PUBLIC FINAL CREATE PUBLIC.
         key           TYPE string
       EXPORTING
         found         TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE string.
 
     CLASS-METHODS tokenize
@@ -445,7 +442,6 @@ CLASS z2ui5_cl_agent_viewxml DEFINITION PUBLIC FINAL CREATE PUBLIC.
         val           TYPE string
       EXPORTING
         failed        TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE ty_t_token.
 
     CLASS-METHODS val_to_number
@@ -495,7 +491,6 @@ CLASS z2ui5_cl_agent_viewxml DEFINITION PUBLIC FINAL CREATE PUBLIC.
     METHODS take
       EXPORTING
         found         TYPE abap_bool
-      RETURNING
         VALUE(result) TYPE ty_s_token.
 
     METHODS parse_ternary
@@ -1069,6 +1064,7 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
 
     DATA lv_name TYPE string.
 
+    CLEAR result.
     lv_name = name.
     READ TABLE node-t_attr INTO DATA(ls_attr) WITH KEY name = lv_name. "#EC CI_SORTSEQ
     found = xsdbool( sy-subrc = 0 ).
@@ -1204,6 +1200,7 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
 
   METHOD key_quoted_value.
 
+    CLEAR result.
     " (^|[,{\s])key\s*:\s*(['"])(.*?)\1
     found = abap_false.
     DATA(lv_pos) = key_position( body = body
@@ -1280,9 +1277,10 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
       result-computed = lv_b.
       RETURN.
     ENDIF.
-    DATA(lv_path) = key_quoted_value( EXPORTING body  = lv_b
-                                                key   = `path`
-                                      IMPORTING found = lv_found ).
+    key_quoted_value( EXPORTING body   = lv_b
+                                key    = `path`
+                      IMPORTING found  = lv_found
+                                result = DATA(lv_path) ).
     IF lv_found = abap_true.
       result-is_path = abap_true.
       lv_gt = find( val = lv_path
@@ -1296,15 +1294,17 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
       ENDIF.
       " model: 'name' binds to that model as well as name>/path does - a
       " value written to the default model's path would land elsewhere
-      DATA(lv_model_key) = key_quoted_value( EXPORTING body  = lv_b
-                                                       key   = `model`
-                                             IMPORTING found = lv_found ).
+      key_quoted_value( EXPORTING body   = lv_b
+                                  key    = `model`
+                        IMPORTING found  = lv_found
+                                  result = DATA(lv_model_key) ).
       IF lv_found = abap_true AND lv_model_key IS NOT INITIAL.
         result-model = lv_model_key.
       ENDIF.
       result-relative = xsdbool( result-path IS INITIAL OR result-path(1) <> `/` ).
-      result-type = key_quoted_value( body = lv_b
-                                      key  = `type` ).
+      key_quoted_value( EXPORTING body   = lv_b
+                                  key    = `type`
+                        IMPORTING result = result-type ).
       result-formatter = xsdbool( key_position( body = lv_b
                                                 key  = `formatter` ) >= 0 ).
       RETURN.
@@ -1423,6 +1423,7 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
 
   METHOD js_string.
 
+    CLEAR result.
     found = abap_false.
     DATA(lv_s) = trim( val ).
     DATA(lv_len) = strlen( lv_s ).
@@ -1514,8 +1515,9 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
     DATA lv_found TYPE abap_bool.
 
     DATA(lv_s) = trim( val ).
-    DATA(lv_str) = js_string( EXPORTING val   = lv_s
-                              IMPORTING found = lv_found ).
+    js_string( EXPORTING val    = lv_s
+               IMPORTING found  = lv_found
+                         result = DATA(lv_str) ).
     IF lv_found = abap_true.
       result-static = abap_true.
       result-val = val_string( lv_str ).
@@ -1693,8 +1695,9 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
 
     IF lv_fn = `eF`.
       DATA(lv_first) = VALUE string( lt_args[ 1 ] OPTIONAL ).
-      DATA(lv_action) = js_string( EXPORTING val   = lv_first
-                                   IMPORTING found = lv_found ).
+      js_string( EXPORTING val    = lv_first
+                 IMPORTING found  = lv_found
+                           result = DATA(lv_action) ).
       IF lv_found = abap_false.
         RETURN.
       ENDIF.
@@ -1727,8 +1730,9 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
                                             off = 1
                                             len = lv_hlen - 2 ) ).
     DATA(lv_event_raw) = VALUE string( lt_inner[ 1 ] OPTIONAL ).
-    DATA(lv_event) = js_string( EXPORTING val   = lv_event_raw
-                                IMPORTING found = lv_found ).
+    js_string( EXPORTING val    = lv_event_raw
+               IMPORTING found  = lv_found
+                         result = DATA(lv_event) ).
     IF lv_found = abap_false.
       RETURN.
     ENDIF.
@@ -2069,6 +2073,7 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
     DATA lv_v TYPE string.
     DATA lv_found TYPE abap_bool.
 
+    CLEAR result.
     failed = abap_false.
     DATA(lv_len) = strlen( val ).
     DATA(lv_i) = 0.
@@ -2097,9 +2102,10 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
                                          len = lv_end - lv_i - 2 ) ).
         " object syntax inside an expression: ${path: '/X', ...}
         IF strlen( lv_body ) >= 4 AND lv_body(4) = `path`.
-          DATA(lv_path) = key_quoted_value( EXPORTING body  = lv_body
-                                                      key   = `path`
-                                            IMPORTING found = lv_found ).
+          key_quoted_value( EXPORTING body   = lv_body
+                                      key    = `path`
+                            IMPORTING found  = lv_found
+                                      result = DATA(lv_path) ).
           IF lv_found = abap_true AND key_position( body = lv_body
                                                     key  = `path` ) <= 6.
             lv_body = lv_path.
@@ -2203,8 +2209,9 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
 
     DATA lv_failed TYPE abap_bool.
 
-    DATA(lt_token) = tokenize( EXPORTING val    = CONV string( val )
-                               IMPORTING failed = lv_failed ).
+    tokenize( EXPORTING val    = CONV string( val )
+              IMPORTING failed = lv_failed
+                        result = DATA(lt_token) ).
     IF lv_failed = abap_true.
       RETURN.
     ENDIF.
@@ -2220,8 +2227,9 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
 
     result-kind = cs_kind-undefined.
     DATA(lo_eval) = NEW z2ui5_cl_agent_viewxml( ).
-    lo_eval->mt_token = tokenize( EXPORTING val    = CONV string( val )
-                                  IMPORTING failed = lv_failed ).
+    tokenize( EXPORTING val    = CONV string( val )
+              IMPORTING failed = lv_failed
+                        result = lo_eval->mt_token ).
     IF lv_failed = abap_true.
       RETURN.
     ENDIF.
@@ -2249,6 +2257,7 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
 
   METHOD take.
 
+    CLEAR result.
     result = peek( ).
     found = xsdbool( result-type IS NOT INITIAL ).
     IF found = abap_true.
@@ -2274,7 +2283,8 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
     IF ls_peek-value = `?` AND ls_peek-type = `punct`.
       take( ).
       DATA(ls_a) = parse_ternary( ).
-      DATA(ls_colon) = take( IMPORTING found = lv_found ).
+      take( IMPORTING found  = lv_found
+                      result = DATA(ls_colon) ).
       IF lv_found = abap_false OR ls_colon-value <> `:`.
         fail( ).
       ENDIF.
@@ -2335,7 +2345,8 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
         EXIT.
       ENDIF.
       take( ).
-      DATA(ls_name) = take( IMPORTING found = lv_found ).
+      take( IMPORTING found  = lv_found
+                      result = DATA(ls_name) ).
       IF lv_found = abap_false OR ls_name-type <> `word` OR ls_name-value <> `length`.
         fail( ).
       ENDIF.
@@ -2356,7 +2367,8 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
 
     DATA lv_found TYPE abap_bool.
 
-    DATA(ls_token) = take( IMPORTING found = lv_found ).
+    take( IMPORTING found  = lv_found
+                    result = DATA(ls_token) ).
     IF lv_found = abap_false.
       fail( ).
     ENDIF.
@@ -2390,7 +2402,8 @@ CLASS z2ui5_cl_agent_viewxml IMPLEMENTATION.
         CASE ls_token-value.
           WHEN `(`.
             result = parse_ternary( ).
-            DATA(ls_close) = take( IMPORTING found = lv_found ).
+            take( IMPORTING found  = lv_found
+                            result = DATA(ls_close) ).
             IF lv_found = abap_false OR ls_close-value <> `)`.
               fail( ).
             ENDIF.

@@ -47,6 +47,12 @@
     "global_class": true,
     "implement_methods": true,
     "method_implemented_twice": true,
+    // RETURNING next to EXPORTING or CHANGING, and a functional call with
+    // EXPORTING/CHANGING, activate from 7.40 on only, and the downport
+    // leaves both as they are - abap2UI5's 7.02 config, which the unit job
+    // downports with, rejects them (abap-util/abap-util#134)
+    "mix_returning": true,
+    "parser_702_chaining": true,
     "parser_error": true,
     "superclass_final": true,
     "unknown_types": true,

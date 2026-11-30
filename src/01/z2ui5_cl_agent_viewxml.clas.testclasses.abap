@@ -43,19 +43,25 @@ CLASS ltcl_viewxml IMPLEMENTATION.
     DATA(ls_label) = lt_node[ ls_content-t_child[ 1 ] ].
     cl_abap_unit_assert=>assert_equals( exp = `sap.m.Label`
                                         act = z2ui5_cl_agent_viewxml=>control_name( ls_label ) ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_label
+                                            name   = `text`
+                                  IMPORTING result = DATA(lv_text) ).
     cl_abap_unit_assert=>assert_equals( exp = `A & B A`
-                                        act = z2ui5_cl_agent_viewxml=>attr( node = ls_label
-                                                                            name = `text` ) ).
+                                        act = lv_text ).
     DATA(ls_input) = lt_node[ ls_content-t_child[ 2 ] ].
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_input
+                                            name   = `value`
+                                  IMPORTING result = DATA(lv_value) ).
     cl_abap_unit_assert=>assert_equals( exp = `{/X}`
-                                        act = z2ui5_cl_agent_viewxml=>attr( node = ls_input
-                                                                            name = `value` ) ).
+                                        act = lv_value ).
     DATA(ls_html) = lt_node[ ls_view-t_child[ 2 ] ].
     cl_abap_unit_assert=>assert_equals( exp = `sap.ui.core.HTML`
                                         act = z2ui5_cl_agent_viewxml=>control_name( ls_html ) ).
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_html
+                                            name   = `content`
+                                  IMPORTING result = DATA(lv_content) ).
     cl_abap_unit_assert=>assert_equals( exp = `<b>`
-                                        act = z2ui5_cl_agent_viewxml=>attr( node = ls_html
-                                                                            name = `content` ) ).
+                                        act = lv_content ).
     cl_abap_unit_assert=>assert_equals( exp = `inline`
                                         act = lt_node[ ls_view-t_child[ 3 ] ]-text ).
 
@@ -71,9 +77,11 @@ CLASS ltcl_viewxml IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( ls_a-t_child ) ).
     DATA(ls_d) = lt_node[ ls_a-t_child[ 2 ] ].
+    z2ui5_cl_agent_viewxml=>attr( EXPORTING node   = ls_d
+                                            name   = `x`
+                                  IMPORTING result = DATA(lv_x) ).
     cl_abap_unit_assert=>assert_equals( exp = `1`
-                                        act = z2ui5_cl_agent_viewxml=>attr( node = ls_d
-                                                                            name = `x` ) ).
+                                        act = lv_x ).
     z2ui5_cl_agent_viewxml=>attr( EXPORTING node  = ls_d
                                             name  = `y`
                                   IMPORTING found = lv_found ).

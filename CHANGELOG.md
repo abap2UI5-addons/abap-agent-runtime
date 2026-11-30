@@ -16,6 +16,17 @@ and by its lint targets, not yet on a system in production use, and its API -
 `z2ui5_if_agent_app`, the MCP tool arguments, the snapshot extension
 `policy`, the settings - may still change before 1.0 (README, "Status").
 
+### 7.02: no method returns and exports at once
+
+- A method that hands back more than one thing exports all of it - RETURNING
+  next to EXPORTING or CHANGING does not activate before 7.40, and the
+  downport leaves it as it is. `result` of `z2ui5_cl_agent_settings=>check_app( )`,
+  `z2ui5_cl_agent_assist=>apply_pending( )` / `check_protected( )`,
+  `z2ui5_cl_agent_snapshot->resolve_target( )` and
+  `z2ui5_cl_agent_viewxml=>attr( )` is an EXPORTING parameter now (by value,
+  as before); a caller passes `IMPORTING result = ...`. abaplint's
+  `mix_returning` keeps it so.
+
 ### An OpenAI-compatible provider
 
 - `z2ui5_cl_agent_llm_openai`: an OpenAI-compatible Chat Completions

@@ -133,7 +133,6 @@ CLASS z2ui5_cl_agent_assist DEFINITION PUBLIC FINAL CREATE PUBLIC.
         app           TYPE REF TO object
       EXPORTING
         t_refused     TYPE string_table
-      RETURNING
         VALUE(result) TYPE string_table.
 
     "! What the model sees of the screen: the snapshot JSON, masked.
@@ -181,7 +180,6 @@ CLASS z2ui5_cl_agent_assist DEFINITION PUBLIC FINAL CREATE PUBLIC.
         label         TYPE string
         path          TYPE string
         kind          TYPE string
-      RETURNING
         VALUE(result) TYPE abap_bool.
 
     CLASS-METHODS validate
@@ -310,8 +308,10 @@ CLASS z2ui5_cl_agent_assist IMPLEMENTATION.
         DATA(lv_count) = lines( lo_json->members( `/fields` ) ).
         DO lv_count TIMES.
           DATA(lv_id) = lo_json->get_string( |/fields/{ sy-index }/id| ).
-          IF check_protected( io_snap = io_snap
-                              field   = lv_id ) = abap_true.
+          check_protected( EXPORTING io_snap = io_snap
+                                     field   = lv_id
+                           IMPORTING result  = DATA(lv_protected) ).
+          IF lv_protected = abap_true.
             lo_json->set( iv_path = |/fields/{ sy-index }/value|
                           iv_val  = c_mask ).
           ENDIF.
@@ -436,11 +436,13 @@ CLASS z2ui5_cl_agent_assist IMPLEMENTATION.
 
     DATA lv_found TYPE abap_bool.
 
+    CLEAR result.
     CLEAR: label, path, kind.
     " the field or cell app_check( ) resolves the key to, judged as the
     " audit log of the session judges it
-    DATA(ls_target) = io_snap->resolve_target( EXPORTING key   = field
-                                               IMPORTING found = lv_found ).
+    io_snap->resolve_target( EXPORTING key    = field
+                             IMPORTING found  = lv_found
+                                       result = DATA(ls_target) ).
     IF lv_found = abap_true AND ls_target-is_cell = abap_false.
       DATA(ls_field) = io_snap->mt_field[ ls_target-field ].
       label = ls_field-label.
@@ -575,11 +577,13 @@ CLASS z2ui5_cl_agent_assist IMPLEMENTATION.
 
     " the fields: on the screen and not protected
     LOOP AT cs_proposal-t_value REFERENCE INTO DATA(lr_value).
-      IF check_protected( EXPORTING io_snap = io_snap
-                                    field   = lr_value->field
-                          IMPORTING label   = lr_value->label
-                                    path    = lr_value->path
-                                    kind    = lr_value->kind ) = abap_true.
+      check_protected( EXPORTING io_snap = io_snap
+                                 field   = lr_value->field
+                       IMPORTING label   = lr_value->label
+                                 path    = lr_value->path
+                                 kind    = lr_value->kind
+                                 result  = DATA(lv_protected) ).
+      IF lv_protected = abap_true.
         cs_proposal-reason = |the field { lr_value->field } is protected (a password or sensitive field) - the copilot never fills it|.
         RETURN.
       ENDIF.
@@ -681,6 +685,7 @@ CLASS z2ui5_cl_agent_assist IMPLEMENTATION.
 
   METHOD apply_pending.
 
+    CLEAR result.
     CLEAR t_refused.
     TRY.
         DATA(lo_snap) = session_new( )->get_snapshot( session ).

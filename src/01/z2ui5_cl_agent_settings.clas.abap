@@ -179,7 +179,6 @@ CLASS z2ui5_cl_agent_settings DEFINITION PUBLIC FINAL CREATE PUBLIC.
         app           TYPE clike
       EXPORTING
         reason        TYPE string
-      RETURNING
         VALUE(result) TYPE abap_bool.
 
     "! The apps an agent may start, sorted, optionally filtered by a
@@ -486,6 +485,7 @@ CLASS z2ui5_cl_agent_settings IMPLEMENTATION.
 
     DATA lv_app TYPE string.
 
+    CLEAR result.
     lv_app = to_upper( condense( app ) ).
     CLEAR reason.
     IF lv_app IS INITIAL.
@@ -570,7 +570,9 @@ CLASS z2ui5_cl_agent_settings IMPLEMENTATION.
       IF line_exists( result[ app = lv_name ] ). "#EC CI_SORTSEQ
         CONTINUE.
       ENDIF.
-      IF check_app( lv_name ) = abap_true.
+      check_app( EXPORTING app    = lv_name
+                 IMPORTING result = DATA(lv_allowed) ).
+      IF lv_allowed = abap_true.
         INSERT VALUE #( app    = lv_name
                         source = `setting` ) INTO TABLE result.
       ENDIF.
@@ -580,9 +582,14 @@ CLASS z2ui5_cl_agent_settings IMPLEMENTATION.
     lv_filter = to_upper( condense( filter ) ).
     LOOP AT result REFERENCE INTO DATA(lr_app).
       DATA(lv_tabix) = sy-tabix.
-      IF ( lv_filter IS NOT INITIAL AND find( val = lr_app->app
-                                              sub = lv_filter ) < 0 )
-          OR ( lr_app->source = `interface` AND check_app( lr_app->app ) = abap_false ).
+      DATA(lv_drop) = xsdbool( lv_filter IS NOT INITIAL AND find( val = lr_app->app
+                                                                  sub = lv_filter ) < 0 ).
+      IF lv_drop = abap_false AND lr_app->source = `interface`.
+        check_app( EXPORTING app    = lr_app->app
+                   IMPORTING result = lv_allowed ).
+        lv_drop = xsdbool( lv_allowed = abap_false ).
+      ENDIF.
+      IF lv_drop = abap_true.
         DELETE result INDEX lv_tabix.
         CONTINUE.
       ENDIF.
@@ -662,8 +669,10 @@ CLASS z2ui5_cl_agent_settings IMPLEMENTATION.
     " started: check_app( ) at app_start and app_attach alone left every
     " event of such an app allowed
     DATA(lv_reason) = ``.
-    IF check_app( EXPORTING app    = lv_app
-                  IMPORTING reason = lv_reason ) = abap_false.
+    check_app( EXPORTING app    = lv_app
+               IMPORTING reason = lv_reason
+                         result = DATA(lv_allowed) ).
+    IF lv_allowed = abap_false.
       result = VALUE #( policy = z2ui5_if_agent_app=>cs_policy-forbidden
                         source = lv_reason ).
       RETURN.

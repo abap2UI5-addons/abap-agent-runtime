@@ -63,6 +63,9 @@
     "definitions_top": false,
     "implement_methods": true,
     "method_implemented_twice": true,
+    // RETURNING next to EXPORTING or CHANGING does not activate before 7.40
+    // (abaplint.jsonc)
+    "mix_returning": true,
     "parser_error": true,
     "superclass_final": true,
     "unknown_types": true,

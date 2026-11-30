@@ -1,5 +1,5 @@
 "! ABAP Cloud entry of the agent endpoint - the handler class of an HTTP
-"! service (README, "ABAP Cloud"). Everything happens in
+"! service (README, "Installation"). Everything happens in
 "! z2ui5_cl_agent_mcp; the logon of the request (the communication
 "! arrangement's inbound user, or the business user by principal
 "! propagation) is the user the agent runs as.

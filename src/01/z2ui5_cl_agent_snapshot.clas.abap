@@ -4,7 +4,7 @@
 "! -&gt; "agent snapshot v1", the JSON shape docs/agent-snapshot.md of
 "! abap2UI5/mcp-server specifies and lib/snapshot.mjs there implements.
 "! This class is a port of that module; for the same input it produces the
-"! same shape (README, "Snapshot parity" lists the measured differences).
+"! same shape (README, "What an agent sees" records the deviations).
 "!
 "! Besides the JSON, an instance keeps the INDEX an act needs - which model
 "! a field writes into, how a dynamic event argument resolves, whether a

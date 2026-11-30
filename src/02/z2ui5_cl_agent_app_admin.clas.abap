@@ -9,8 +9,8 @@
 "! Start it with ?app_start=z2ui5_cl_agent_app_admin.
 "!
 "! Everybody may look; only an agent administrator may change anything.
-"! The first administrator is added in the system - README, "Enabling the
-"! endpoint". Every change is written to the audit log. Agents never reach
+"! The first administrator is added in the system - README,
+"! "Installation". Every change is written to the audit log. Agents never reach
 "! this app (z2ui5_cl_agent_settings=&gt;check_app refuses the addon's own
 "! apps).
 CLASS z2ui5_cl_agent_app_admin DEFINITION PUBLIC FINAL CREATE PUBLIC.

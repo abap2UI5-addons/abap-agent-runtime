@@ -158,16 +158,16 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
       RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
         EXPORTING
           kind = z2ui5_cx_agent_llm=>cs_kind-config
-          text = `no language model is configured - an agent administrator sets an API key or a destination ` &&
-                 `in the agent settings (z2ui5_cl_agent_app_admin, "Language model")`.
+          text = |no language model is configured - an agent administrator sets an API key or a destination | &&
+                 |in the agent settings ({ z2ui5_cl_agent_settings=>get_admin_app( ) }, "Language model")|.
     ENDIF.
-    IF z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf(
-           class = result->mv_provider
-           intf  = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_llm ) ) = abap_false.
+    DATA(lv_intf) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_llm ).
+    IF z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = result->mv_provider
+                                                              intf  = lv_intf ) = abap_false.
       RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
         EXPORTING
           kind = z2ui5_cx_agent_llm=>cs_kind-config
-          text = |the language model provider { result->mv_provider } is no class implementing z2ui5_if_agent_llm|.
+          text = |the language model provider { result->mv_provider } is no class implementing { lv_intf }|.
     ENDIF.
     TRY.
         CREATE OBJECT li_inner TYPE (result->mv_provider).
@@ -215,8 +215,8 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
     RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
       EXPORTING
         kind = z2ui5_cx_agent_llm=>cs_kind-config
-        text = `no HTTP transport for the language model - install the branch of your platform ` &&
-               `(standard: z2ui5_cl_agent_llm_std, cloud: z2ui5_cl_agent_llm_cloud)`.
+        text = |no HTTP transport for the language model - install the branch of your platform | &&
+               |(standard: { VALUE string( lt_class[ 1 ] OPTIONAL ) }, cloud: { VALUE string( lt_class[ 2 ] OPTIONAL ) })|.
 
   ENDMETHOD.
 

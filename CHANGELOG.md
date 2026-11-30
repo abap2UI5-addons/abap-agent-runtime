@@ -57,6 +57,14 @@ and by its lint targets, not yet on a system in production use, and its API -
   from its own class name now.
 - `build-rename` refuses a name of 10 characters before it starts, and its
   input says 9 - it promised 10, and the rename then failed.
+- Messages, hints and tool descriptions that send the user somewhere name
+  the objects of the installation: the settings app, `z2ui5_if_agent_app`,
+  `z2ui5_if_app`, `z2ui5_if_agent_llm`, the settings class and the two HTTP
+  transports are read from typed references or behind the addon's own
+  prefix - the rename rewrites no literal, so a renamed installation
+  pointed its users at `Z2UI5_` objects it does not have.
+  `z2ui5_cl_agent_settings=>get_admin_app( )`, `if_app_name( )` and
+  `if_agent_app_name( )` are public for that.
 
 ### The MCP endpoint
 

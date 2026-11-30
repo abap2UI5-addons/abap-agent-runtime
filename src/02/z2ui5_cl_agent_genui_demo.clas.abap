@@ -109,7 +109,7 @@ CLASS z2ui5_cl_agent_genui_demo IMPLEMENTATION.
             )->a( n = `title` v = `abap2UI5 agent - generative UI` ).
 
     page->tag( `MessageStrip`
-        )->a( n = `text`     v = `No language model is configured - an agent administrator sets it up in z2ui5_cl_agent_app_admin.`
+        )->a( n = `text`     t = |No language model is configured - an agent administrator sets it up in { z2ui5_cl_agent_settings=>get_admin_app( ) }.|
         )->a( n = `type`     v = `Warning`
         )->a( n = `showIcon` v = `true`
         )->a( n = `visible`  b = xsdbool( configured = abap_false ) ).

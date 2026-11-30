@@ -130,6 +130,8 @@ and by its lint targets, not yet on a system in production use, and its API -
   agent sessions (`z2ui5_cl_agent_session=>cleanup( )`): their snapshots and
   simulator state - the app's data, password values included - stayed in
   `Z2UI5_T_16` until the next agent call.
+- The settings app says what a `SENSITIVE` rule does: it masks the field in
+  the audit log and for the copilot (it named the audit log only).
 - `z2ui5_cl_agent_demo`: an opted-in example app with the copilot, driven by
   the unit tests.
 

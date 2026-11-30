@@ -244,7 +244,7 @@ CLASS z2ui5_cl_agent_app_admin IMPLEMENTATION.
                         )->a( n = `text` v = `EVENT - allowed, confirm or forbidden`
                     )->tag( n = `Item` ns = `core`
                         )->a( n = `key`  v = `SENSITIVE`
-                        )->a( n = `text` v = `SENSITIVE - mask a field in the audit log`
+                        )->a( n = `text` v = `SENSITIVE - mask a field in the audit log and for the copilot`
                     )->tag( n = `Item` ns = `core`
                         )->a( n = `key`  v = `ADMIN`
                         )->a( n = `text` v = `ADMIN - an administrator (user in App)`
@@ -742,7 +742,7 @@ CLASS z2ui5_cl_agent_app_admin IMPLEMENTATION.
                                         WHEN z2ui5_cl_agent_settings=>cs_kind-event
                                           THEN |{ ls_setting-value } - the stricter of this and the app's own rule wins|
                                         WHEN z2ui5_cl_agent_settings=>cs_kind-sensitive
-                                          THEN `masked in the audit log`
+                                          THEN `masked in the audit log and for the copilot`
                                         WHEN z2ui5_cl_agent_settings=>cs_kind-admin
                                           THEN `may change these settings` ) ) INTO TABLE t_rule.
     ENDLOOP.

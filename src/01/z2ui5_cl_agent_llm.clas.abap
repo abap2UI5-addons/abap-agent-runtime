@@ -20,7 +20,7 @@
 "!
 "! Unit tests replace the provider with set_double( ) (a
 "! z2ui5_cl_agent_llm_double with canned answers) and the transport of the
-"! Anthropic provider with set_http( ) - no test reaches a real model.
+"! shipped providers with set_http( ) - no test reaches a real model.
 CLASS z2ui5_cl_agent_llm DEFINITION PUBLIC FINAL CREATE PRIVATE.
 
   PUBLIC SECTION.
@@ -34,7 +34,7 @@ CLASS z2ui5_cl_agent_llm DEFINITION PUBLIC FINAL CREATE PRIVATE.
 
     "! The configured language model, wrapped (see the class comment).
     "! Raises z2ui5_cx_agent_llm (config) when the provider class is not
-    "! usable or - for the shipped provider - neither a key nor a
+    "! usable or - for the default provider - neither a key nor a
     "! destination is set.
     CLASS-METHODS create
       RETURNING

@@ -121,10 +121,10 @@ COMMIT WORK.
 
 | Platform | Branch | Contains |
 | --- | --- | --- |
-| ABAP Standard (on-premise, S/4HANA, NetWeaver 7.50+) | `standard` | packages 01-03, the ICF node `/sap/bc/z2ui5_agent` |
-| ABAP Cloud (BTP ABAP environment, S/4HANA Cloud Public Edition) | `cloud` | packages 01, 02, 04 |
+| ABAP Standard (on-premise, S/4HANA, NetWeaver 7.50+) | `standard` | packages 00-03, the ICF node `/sap/bc/z2ui5_agent` |
+| ABAP Cloud (BTP ABAP environment, S/4HANA Cloud Public Edition) | `cloud` | packages 00, 01, 02, 04 |
 
-`main` holds all four packages; abapGit pulls a whole repository, and the two
+`main` holds all five packages; abapGit pulls a whole repository, and the two
 HTTP entry classes cannot both activate on one system (`if_http_extension`
 does not exist in ABAP Cloud, `if_http_service_extension` not on 7.50), so
 `.github/workflows/publish-branches.yaml` generates `standard` and `cloud` from
@@ -317,6 +317,7 @@ resumes the simulator from it.
 
 | Package | Objects |
 | --- | --- |
+| `src/00` ajson | `z2ui5_cl_agent_ajs`, `z2ui5_if_agent_ajs`, ... - ajson, vendored from [abap-util](https://github.com/abap-util/abap-util) under this addon's names, never edited here |
 | `src/01` engine | `z2ui5_if_agent_app` (opt-in), `z2ui5_cl_agent_viewxml`, `z2ui5_cl_agent_snapshot`, `z2ui5_cl_agent_session`, `z2ui5_cl_agent_settings`, `z2ui5_cl_agent_audit`, `z2ui5_cl_agent_mcp`; AI at runtime: `z2ui5_if_agent_llm`, `z2ui5_cx_agent_llm`, `z2ui5_if_agent_llm_http`, `z2ui5_cl_agent_llm` (factory, checks, audit), `z2ui5_cl_agent_llm_claude`, `z2ui5_cl_agent_llm_openai`, `z2ui5_cl_agent_llm_double`, `z2ui5_cl_agent_genui`, `z2ui5_cl_agent_gen_vocab` (generated), `z2ui5_cl_agent_assist` (copilot engine); tables `Z2UI5_T_17` (settings), `Z2UI5_T_16` (sessions), `Z2UI5_T_14` (audit), `Z2UI5_T_15` (MCP client sessions) |
 | `src/02` apps | `z2ui5_cl_agent_app_admin` (settings), `z2ui5_cl_agent_app_audit` (audit log), `z2ui5_cl_agent_demo` (an opted-in example app, with the copilot), `z2ui5_cl_agent_genui_demo` (generative UI), `z2ui5_cl_agent_copilot` (the copilot popup) |
 | `src/03` ABAP Standard entry | `z2ui5_cl_agent_http` and the ICF node `/sap/bc/z2ui5_agent`; `z2ui5_cl_agent_llm_std` (the language model's HTTP call, `cl_http_client`) |

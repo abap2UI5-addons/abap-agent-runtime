@@ -9,10 +9,13 @@ Run what CI runs:
 ```sh
 npm ci
 npm run check
+npm run check:702
+npm run unit
 ```
 
-`npm run check` is the set of steps the workflows run on a pull request, so a
-green run locally is a green run there.
+These are the steps the `ci` workflow runs on a pull request (`npm run check`
+covers all of them but the 7.02 downport and the unit tests), so a green run
+locally is a green run there.
 
 ## What the gates are
 
@@ -23,6 +26,7 @@ green run locally is a green run there.
 | `npm run genui:check` | the generated UI vocabulary matches its source |
 | `npm run check:version` | package.json, the interface's version and CHANGELOG.md agree |
 | `npm run rename` | the namespace rename still works |
+| `npm run check:702` | a scratch copy of `src/` downported to 7.02 still lints (not part of `check`) |
 | `npm run unit` | the ABAP Unit tests on abap2UI5's transpiled runtime (not part of `check`: it builds a checkout of abap2UI5) |
 
 AGENTS.md has the snapshot contract with abap2UI5/mcp-server and the security rules - read them before touching `src/01`.

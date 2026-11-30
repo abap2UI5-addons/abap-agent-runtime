@@ -559,8 +559,8 @@ CLASS z2ui5_cl_agent_mcp IMPLEMENTATION.
 
     DATA(lv_state) = COND string( WHEN z2ui5_cl_agent_settings=>check_enabled( ) = abap_true
                                   THEN `The endpoint is enabled.`
-                                  ELSE `The endpoint is DISABLED on this system - every tool call is refused until an administrator ` &&
-                                       `enables it (app Z2UI5_CL_AGENT_APP_ADMIN).` ).
+                                  ELSE |The endpoint is DISABLED on this system - every tool call is refused until an administrator | &&
+                                       |enables it (app { z2ui5_cl_agent_settings=>get_admin_app( ) }).| ).
     DATA(lv_instructions) = |Operate the abap2UI5 apps of this SAP system as the SAP user { sy-uname }, through the apps' own logic | &&
                             |and authority checks. app_list names the apps enabled for agents; app_start answers with an agent | &&
                             |snapshot (fields, actions, tables, messages); app_act fills fields and fires one event, and answers | &&
@@ -879,7 +879,7 @@ CLASS z2ui5_cl_agent_mcp IMPLEMENTATION.
 
     result = `{"tools":[` &&
       `{"name":"app_list","description":"The abap2UI5 apps of this SAP system an agent may start with app_start: the classes ` &&
-      `that implement z2ui5_if_agent_app (source \"interface\") and the ones an administrator allowed (source \"setting\"), ` &&
+      `that implement ` && z2ui5_cl_agent_settings=>if_agent_app_name( ) && ` (source \"interface\") and the ones an administrator allowed (source \"setting\"), ` &&
       `each with the description the app gives itself. Optional filter: a substring of the class name. Starts nothing.",` &&
       `"inputSchema":{"type":"object","properties":{"filter":{"type":"string","description":"substring of the class name, ` &&
       `case-insensitive"}}}},` &&

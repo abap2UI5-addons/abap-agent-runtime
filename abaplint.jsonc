@@ -1,7 +1,7 @@
 {
   // ABAP Standard 7.50 with the strict rule set. Package 04 (the ABAP Cloud
   // entry class, if_http_service_extension) is not part of this target - it
-  // ships on the generated `cloud` branch only (README, "Install").
+  // ships on the generated `cloud` branch only (README, "Installation").
   "global": {
     // vendored by .github/scripts/vendor-mirror.mjs - never edited here
     "noIssues": ["/src/00/"],

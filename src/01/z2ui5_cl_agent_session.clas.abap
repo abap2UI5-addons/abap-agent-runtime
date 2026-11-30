@@ -572,14 +572,14 @@ CLASS z2ui5_cl_agent_session IMPLEMENTATION.
 
     IF mv_mode = cs_mode-copilot.
       IF z2ui5_cl_agent_settings=>check_llm( z2ui5_cl_agent_settings=>cs_llm-copilot ) = abap_false.
-        fail( `the in-app copilot is switched off on this system - an agent administrator switches it on in ` &&
-              `Z2UI5_CL_AGENT_APP_ADMIN ("Language model")` ).
+        fail( |the in-app copilot is switched off on this system - an agent administrator switches it on in | &&
+              |{ z2ui5_cl_agent_settings=>get_admin_app( ) } ("Language model")| ).
       ENDIF.
       RETURN.
     ENDIF.
     IF z2ui5_cl_agent_settings=>check_enabled( ) = abap_false.
-      fail( `the abap2UI5 agent endpoint is disabled on this system - an administrator enables it in the app ` &&
-            `Z2UI5_CL_AGENT_APP_ADMIN (README of abap2UI5-addons/abap-agent-runtime, "Installation")` ).
+      fail( |the abap2UI5 agent endpoint is disabled on this system - an administrator enables it in the app | &&
+            |{ z2ui5_cl_agent_settings=>get_admin_app( ) } (README of abap2UI5-addons/abap-agent-runtime, "Installation")| ).
     ENDIF.
 
   ENDMETHOD.
@@ -636,8 +636,9 @@ CLASS z2ui5_cl_agent_session IMPLEMENTATION.
                                      THEN `app_start { app } starts one and answers with its agent snapshot`
                                      WHEN filter IS NOT INITIAL
                                      THEN |no app enabled for agents contains '{ z2ui5_cl_agent_viewxml=>echo( filter ) }'|
-                                     ELSE `no app is enabled for agents on this system - an app opts in by implementing ` &&
-                                          `z2ui5_if_agent_app, or an administrator allows it in Z2UI5_CL_AGENT_APP_ADMIN` ).
+                                     ELSE |no app is enabled for agents on this system - an app opts in by implementing | &&
+                                          |{ z2ui5_cl_agent_settings=>if_agent_app_name( ) }, or an administrator allows it in | &&
+                                          |{ z2ui5_cl_agent_settings=>get_admin_app( ) }| ).
         result-text = |\{"count":{ lines( lt_app ) },"apps":[{ concat_lines_of( table = lt_item
                                                                               sep   = `,` ) }]| &&
                       |,"hint":{ z2ui5_cl_agent_viewxml=>json_string( lv_hint ) }\}|.

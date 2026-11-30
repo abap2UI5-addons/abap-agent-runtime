@@ -266,16 +266,30 @@ CLASS z2ui5_cl_agent_settings DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE i.
 
-  PROTECTED SECTION.
-
-  PRIVATE SECTION.
-
     "! The interface names, read from typed references - a namespace rename
-    "! rewrites a reference, never a literal.
+    "! rewrites a reference, never a literal - for checks and for texts
+    "! that name them.
     CLASS-METHODS if_app_name
       RETURNING
         VALUE(result) TYPE string.
     CLASS-METHODS if_agent_app_name
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The settings app z2ui5_cl_agent_app_admin, for texts that send a user
+    "! there - behind the prefix of this class's own name (package 02 is not
+    "! referenced from here), which a namespace rename carries along.
+    CLASS-METHODS get_admin_app
+      RETURNING
+        VALUE(result) TYPE string.
+
+  PROTECTED SECTION.
+
+  PRIVATE SECTION.
+
+    "! The prefix of every object of this addon (Z2UI5_, or the name of a
+    "! renamed installation), read from this class's own name.
+    CLASS-METHODS prefix
       RETURNING
         VALUE(result) TYPE string.
 
@@ -468,15 +482,11 @@ CLASS z2ui5_cl_agent_settings IMPLEMENTATION.
 
   METHOD check_own_app.
 
-    " stays unbound - only its type is read (rtti_get_ref_type_name)
-    DATA lo_self TYPE REF TO z2ui5_cl_agent_settings.
-
     " the addon's own apps change and show the rules - never agent-operable;
     " nor the copilot, which operates apps itself. Named behind the prefix of
     " this class's own name, which a namespace rename carries along - a
     " literal Z2UI5_ pattern matched nothing in a renamed installation
-    DATA(lv_prefix) = substring_before( val = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_self )
-                                        sub = `CL_AGENT_SETTINGS` ).
+    DATA(lv_prefix) = prefix( ).
     result = xsdbool( app CP |{ lv_prefix }CL_AGENT_APP_*| OR app CP |{ lv_prefix }CL_AGENT_COPILOT*| ).
 
   ENDMETHOD.
@@ -498,7 +508,7 @@ CLASS z2ui5_cl_agent_settings IMPLEMENTATION.
     ENDIF.
     IF z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = lv_app
                                                               intf  = if_app_name( ) ) = abap_false.
-      reason = |{ lv_app } is no abap2UI5 app (no class of that name implements z2ui5_if_app)|.
+      reason = |{ lv_app } is no abap2UI5 app (no class of that name implements { if_app_name( ) })|.
       RETURN.
     ENDIF.
 
@@ -523,8 +533,8 @@ CLASS z2ui5_cl_agent_settings IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
 
-    reason = |{ lv_app } is not enabled for agents - the app implements z2ui5_if_agent_app to opt in, | &&
-             |or an administrator allows it in the agent settings (z2ui5_cl_agent_app_admin)|.
+    reason = |{ lv_app } is not enabled for agents - the app implements { if_agent_app_name( ) } to opt in, | &&
+             |or an administrator allows it in the agent settings ({ get_admin_app( ) })|.
 
   ENDMETHOD.
 
@@ -819,6 +829,22 @@ CLASS z2ui5_cl_agent_settings IMPLEMENTATION.
     IF result <= 0.
       result = 4.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD prefix.
+
+    " stays unbound - only its type is read (rtti_get_ref_type_name)
+    DATA lo_self TYPE REF TO z2ui5_cl_agent_settings.
+
+    result = substring_before( val = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_self )
+                               sub = `CL_AGENT_SETTINGS` ).
+
+  ENDMETHOD.
+
+  METHOD get_admin_app.
+
+    result = |{ prefix( ) }CL_AGENT_APP_ADMIN|.
 
   ENDMETHOD.
 

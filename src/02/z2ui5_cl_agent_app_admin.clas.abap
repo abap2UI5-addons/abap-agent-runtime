@@ -9,8 +9,8 @@
 "! Start it with ?app_start=z2ui5_cl_agent_app_admin.
 "!
 "! Everybody may look; only an agent administrator may change anything.
-"! The first administrator is added in the system - README, "Enabling the
-"! endpoint". Every change is written to the audit log. Agents never reach
+"! The first administrator is added in the system - README,
+"! "Installation". Every change is written to the audit log. Agents never reach
 "! this app (z2ui5_cl_agent_settings=&gt;check_app refuses the addon's own
 "! apps).
 CLASS z2ui5_cl_agent_app_admin DEFINITION PUBLIC FINAL CREATE PUBLIC.
@@ -103,6 +103,12 @@ CLASS z2ui5_cl_agent_app_admin DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! This class's name, read at run time - a namespace rename rewrites the
     "! class, never a literal naming it.
     METHODS app_name
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The settings class's name, read from a typed reference - for the
+    "! hint that names its admin_add( ).
+    METHODS settings_name
       RETURNING
         VALUE(result) TYPE string.
 
@@ -244,7 +250,7 @@ CLASS z2ui5_cl_agent_app_admin IMPLEMENTATION.
                         )->a( n = `text` v = `EVENT - allowed, confirm or forbidden`
                     )->tag( n = `Item` ns = `core`
                         )->a( n = `key`  v = `SENSITIVE`
-                        )->a( n = `text` v = `SENSITIVE - mask a field in the audit log`
+                        )->a( n = `text` v = `SENSITIVE - mask a field in the audit log and for the copilot`
                     )->tag( n = `Item` ns = `core`
                         )->a( n = `key`  v = `ADMIN`
                         )->a( n = `text` v = `ADMIN - an administrator (user in App)`
@@ -718,7 +724,7 @@ CLASS z2ui5_cl_agent_app_admin IMPLEMENTATION.
     is_admin = z2ui5_cl_agent_settings=>check_admin( ).
     admin_hint = COND #( WHEN z2ui5_cl_agent_settings=>check_admin_defined( ) = abap_false
                          THEN |No agent administrator is defined yet - nothing can be changed here. Run | &&
-                              |z2ui5_cl_agent_settings=>admin_add( '{ sy-uname }' ) once in this system (README, "Installation").|
+                              |{ settings_name( ) }=>admin_add( '{ sy-uname }' ) once in this system (README, "Installation").|
                          ELSE |{ sy-uname } is no agent administrator - the settings are shown read-only.| ).
 
     CLEAR: t_rule, url.
@@ -738,11 +744,11 @@ CLASS z2ui5_cl_agent_app_admin IMPLEMENTATION.
                                         WHEN z2ui5_cl_agent_settings=>cs_kind-app
                                           THEN COND #( WHEN ls_setting-value = z2ui5_cl_agent_settings=>cs_app_rule-deny
                                                        THEN `never startable by an agent`
-                                                       ELSE `startable without z2ui5_if_agent_app` )
+                                                       ELSE |startable without { z2ui5_cl_agent_settings=>if_agent_app_name( ) }| )
                                         WHEN z2ui5_cl_agent_settings=>cs_kind-event
                                           THEN |{ ls_setting-value } - the stricter of this and the app's own rule wins|
                                         WHEN z2ui5_cl_agent_settings=>cs_kind-sensitive
-                                          THEN `masked in the audit log`
+                                          THEN `masked in the audit log and for the copilot`
                                         WHEN z2ui5_cl_agent_settings=>cs_kind-admin
                                           THEN `may change these settings` ) ) INTO TABLE t_rule.
     ENDLOOP.
@@ -775,7 +781,7 @@ CLASS z2ui5_cl_agent_app_admin IMPLEMENTATION.
           INSERT VALUE #( app         = ls_app-app
                           description = ls_app-description
                           source      = SWITCH #( ls_app-source
-                                                  WHEN `interface` THEN `the app (z2ui5_if_agent_app)`
+                                                  WHEN `interface` THEN |the app ({ z2ui5_cl_agent_settings=>if_agent_app_name( ) })|
                                                   ELSE `a rule of these settings` ) ) INTO TABLE t_app.
         ENDLOOP.
       CATCH cx_root ##NO_HANDLER.
@@ -796,6 +802,15 @@ CLASS z2ui5_cl_agent_app_admin IMPLEMENTATION.
 
     result = cl_abap_classdescr=>get_class_name( me ).
     SHIFT result LEFT DELETING LEADING '\CLASS='.
+
+  ENDMETHOD.
+
+  METHOD settings_name.
+
+    " stays unbound - only its type is read
+    DATA lo_settings TYPE REF TO z2ui5_cl_agent_settings.
+
+    result = CAST cl_abap_refdescr( cl_abap_typedescr=>describe_by_data( lo_settings ) )->get_referenced_type( )->get_relative_name( ).
 
   ENDMETHOD.
 

@@ -154,8 +154,8 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
       RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
         EXPORTING
           kind = z2ui5_cx_agent_llm=>cs_kind-config
-          text = `the OpenAI-compatible provider has no model - an agent administrator enters one ` &&
-                 `in the agent settings (z2ui5_cl_agent_app_admin, "Language model")`.
+          text = |the OpenAI-compatible provider has no model - an agent administrator enters one | &&
+                 |in the agent settings ({ z2ui5_cl_agent_settings=>get_admin_app( ) }, "Language model")|.
     ENDIF.
     IF is_request-t_message IS INITIAL.
       RAISE EXCEPTION TYPE z2ui5_cx_agent_llm

@@ -8,7 +8,7 @@ name: publish-branches
 #   standard - main without package 04 (ABAP Standard, on-premise)
 #   cloud    - main without package 03 (ABAP Cloud: BTP ABAP environment,
 #              S/4HANA Cloud Public Edition)
-# Install from one of them - README.md, "Install". Never commit to them.
+# Install from one of them - README.md, "Installation". Never commit to them.
 
 on:
   push:

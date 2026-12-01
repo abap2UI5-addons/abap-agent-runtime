@@ -16,6 +16,13 @@ and by its lint targets, not yet on a system in production use, and its API -
 `z2ui5_if_agent_app`, the MCP tool arguments, the snapshot extension
 `policy`, the settings - may still change before 1.0 (README, "Status").
 
+### The notices of the work of others
+
+- `LICENSES-THIRD-PARTY.txt`: the copyright notice and the MIT licence of
+  [ajson](https://github.com/sbcgua/ajson), whose classes are in `src/00/01`
+  under this addon's names. The MIT licence asks for both in every copy; the
+  file is in `main` and in the generated branches.
+
 ### 7.02: no method returns and exports at once
 
 - A method that hands back more than one thing exports all of it - RETURNING

@@ -7,9 +7,6 @@ node_modules/
 .github/abaplint/rename_run.json
 /.rename_run.json
 .github/out/
-site/node_modules/
-site/.vitepress/cache/
-site/.vitepress/dist/
 build/
 
 # the shared CI template (rap-ext .github/ci/README.md): its scripts and the

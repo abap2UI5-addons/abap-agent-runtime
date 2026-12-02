@@ -30,7 +30,7 @@ in step with every change.
 | `src/03/` | ABAP Standard entry: `z2ui5_cl_agent_http` (`if_http_extension`) + ICF node `/sap/bc/z2ui5_agent` (SICF); `z2ui5_cl_agent_llm_std` (the model's POST, `cl_http_client`) |
 | `src/04/` | ABAP Cloud entry: `z2ui5_cl_agent_http_cloud` (`if_http_service_extension`); `z2ui5_cl_agent_llm_cloud` (the model's POST, `cl_web_http_client_manager`) |
 | `.github/abaplint/` | `abap_cloud.jsonc` (excludes 03), `abap_702.jsonc` (excludes 04, downport) |
-| `.github/workflows/` | `ci`, `ci-702`, `build-rename`, `bump-deps`, `deploy-pages` (callers of the shared CI template - section CI below) and this repository's own `genui-vocab`, `publish-branches`, `release` (on a tag only - RELEASING.md), `vendor-mirror` (monthly, the `src/00` copy) |
+| `.github/workflows/` | `ci`, `ci-702`, `build-rename`, `bump-deps` (callers of the shared CI template - section CI below) and this repository's own `genui-vocab`, `publish-branches`, `release` (on a tag only - RELEASING.md), `vendor-mirror` (monthly, the `src/00` copy) |
 | `.github/deps.json` | headless-frontend (`main`) pinned by commit - CI's abaplint, rename and unit take it from there; `bump-deps` moves the pin |
 | `.github/scripts/release-gate.mjs` | `npm run check:version` (every push, part of `npm run check`) / `check:release` (before a tag; `release.yaml` runs it with `--tag`) - `package.json`, `z2ui5_if_agent_app=>version` and `CHANGELOG.md` agree |
 | `CHANGELOG.md`, `RELEASING.md` | what changed (every user-visible change under `## Unreleased`), and how a release is cut: one tag `X.Y.Z`, the generated branches tagged `X.Y.Z-standard` / `X.Y.Z-cloud` |
@@ -196,7 +196,7 @@ pinned by commit in the `uses:` lines and moved by `bump-deps`):
 * `ci-702` - on every push to `main` `npm run auto_downport`, a force-push of
   the result to the branch `702`, then abaplint on that branch
   (`.github/abaplint/abap_702.jsonc`). Never commit to `702` by hand.
-* `build-rename` (manual), `deploy-pages`, `bump-deps` (monthly: npm, the
+* `build-rename` (manual), `bump-deps` (monthly: npm, the
   actions and the template pin - those two only with the `DEPS_TOKEN` secret -
   and the headless-frontend pin in `.github/deps.json`)
 * not from the template: `genui-vocab` (the generated vocabulary is what the

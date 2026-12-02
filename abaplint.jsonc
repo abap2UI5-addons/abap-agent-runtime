@@ -27,6 +27,7 @@
       // the simulator this addon runs on (resume, get_state, get_layers,
       // set_json, close_layer, ...)
       "url": "https://github.com/abap2UI5/headless-frontend",
+      "branch": "main",
       "folder": "/.abaplint-deps/headless-frontend",
       "files": "/src/**/*.*"
     },

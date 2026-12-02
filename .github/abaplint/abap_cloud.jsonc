@@ -26,6 +26,7 @@
     {
       // the simulator - see abaplint.jsonc
       "url": "https://github.com/abap2UI5/headless-frontend",
+      "branch": "main",
       "folder": "/../../.abaplint-deps/headless-frontend",
       "files": "/src/**/*.*"
     },

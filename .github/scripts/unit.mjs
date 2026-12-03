@@ -60,7 +60,7 @@ const CONFIG = {
 
 // the sibling repositories at the commit .github/deps.json pins - the same
 // pins the abaplint and rename checks of CI use (the shared CI template of
-// abap2UI5-addons, rap-ext .github/ci/README.md)
+// abap2UI5-addons, rap-runtime .github/ci/README.md)
 const DEPS = path.join(ROOT, ".github", "deps.json");
 if (fs.existsSync(DEPS) && process.env.DEPS_TIP !== "1") {
   const pins = JSON.parse(fs.readFileSync(DEPS, "utf8"));

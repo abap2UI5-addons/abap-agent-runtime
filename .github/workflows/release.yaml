@@ -50,7 +50,7 @@ concurrency:
 jobs:
   release:
     # belt and braces: should a trigger ever be added, still a tag push only
-    if: github.repository == 'abap2UI5-addons/abap-agent-runtime' && github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.repository == 'abap2UI5-addons/mcp-app-endpoint' && github.event_name == 'push' && github.ref_type == 'tag'
     permissions:
       contents: write
     runs-on: ubuntu-latest

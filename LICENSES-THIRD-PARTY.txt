@@ -1,6 +1,6 @@
-Third-party work in abap-agent-runtime.
+Third-party work in mcp-app-endpoint.
 
-abap-agent-runtime is licensed under the MIT License (see LICENSE). Where the work of
+mcp-app-endpoint is licensed under the MIT License (see LICENSE). Where the work of
 others is in its classes - copied in and renamed into its own namespace,
 because ABAP has no dependency management - the notice and the licence of
 that work are given here, as the MIT License asks of every copy.

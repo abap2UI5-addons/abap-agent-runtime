@@ -1,13 +1,13 @@
-# abap-agent-runtime
+# mcp-app-endpoint
 
 [![abap2UI5-addons](https://img.shields.io/badge/abap2UI5--addons-connector-1873b4)](https://github.com/abap2UI5-addons)
 [![ABAP](https://img.shields.io/badge/ABAP-Cloud%20%7C%20Standard%20%E2%89%A5%207.50%20%7C%207.02-blue)](#installation)
 [![abap2UI5](https://img.shields.io/badge/requires-abap2UI5-blue)](https://github.com/abap2UI5/abap2UI5)
 [![headless-frontend](https://img.shields.io/badge/requires-headless--frontend-blue)](https://github.com/abap2UI5/headless-frontend)
-[![License](https://img.shields.io/github/license/abap2UI5-addons/abap-agent-runtime)](LICENSE)
+[![License](https://img.shields.io/github/license/abap2UI5-addons/mcp-app-endpoint)](LICENSE)
 <br>
-[![CI](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/abap-agent-runtime/ci.yaml?branch=main&label=CI)](https://github.com/abap2UI5-addons/abap-agent-runtime/actions/workflows/ci.yaml)
-[![ABAP 7.02](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/abap-agent-runtime/ci-702.yaml?branch=main&label=ABAP%207.02)](https://github.com/abap2UI5-addons/abap-agent-runtime/actions/workflows/ci-702.yaml)
+[![CI](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/mcp-app-endpoint/ci.yaml?branch=main&label=CI)](https://github.com/abap2UI5-addons/mcp-app-endpoint/actions/workflows/ci.yaml)
+[![ABAP 7.02](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/mcp-app-endpoint/ci-702.yaml?branch=main&label=ABAP%207.02)](https://github.com/abap2UI5-addons/mcp-app-endpoint/actions/workflows/ci-702.yaml)
 
 > **Status: experimental - not yet in a release; details can still
 > change.** Everything described here is on `main` and in the generated
@@ -131,7 +131,7 @@ does not exist in ABAP Cloud, `if_http_service_extension` not on 7.50), so
 every push to `main`. The branches move with `main`; a release tags them as
 `X.Y.Z-standard` and `X.Y.Z-cloud` ([RELEASING.md](RELEASING.md)), and
 abapGit pulls a tag like a branch - pin one to install a fixed version.
-There is no release yet (see [Status](#abap-agent-runtime) at the top); the
+There is no release yet (see [Status](#mcp-app-endpoint) at the top); the
 installed version is `z2ui5_if_agent_app=>version`, which abapGit shows for
 the repository.
 
@@ -767,7 +767,7 @@ ran. The first run takes a few minutes.
 
 Issues and pull requests are welcome - see [CONTRIBUTING.md](CONTRIBUTING.md)
 and, for the rules of the code, [AGENTS.md](AGENTS.md). Security issues:
-the [security policy](https://github.com/abap2UI5-addons/abap-agent-runtime/security/policy).
+the [security policy](https://github.com/abap2UI5-addons/mcp-app-endpoint/security/policy).
 
 ## License
 

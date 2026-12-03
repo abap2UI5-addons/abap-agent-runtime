@@ -183,7 +183,7 @@ dependency folder that exists instead of cloning.
 ## CI
 
 CI comes from the shared CI template of abap2UI5-addons (reusable workflows in
-[rap-ext](https://github.com/abap2UI5-addons/rap-ext/blob/main/.github/ci/README.md),
+[rap-runtime](https://github.com/abap2UI5-addons/rap-runtime/blob/main/.github/ci/README.md),
 pinned by commit in the `uses:` lines and moved by `bump-deps`):
 
 * `ci` - push to `main`, every pull request, weekly and by hand; one job per
@@ -211,8 +211,8 @@ itself, and `release.yaml` checks out the same commit for its unit run. The `702
 unpinned, on their own `702` branch, and abap2UI5 stays on `main` (no core
 pin). The weekly scheduled run is the canary: headless-frontend at the tip
 of its `main` (`DEPS_TIP=1` for `npm run unit` on a laptop). To lint exactly
-what CI lints: `node <rap-ext>/.github/ci/pin-deps.mjs`, `npm run check`,
-`node <rap-ext>/.github/ci/pin-deps.mjs clean`.
+what CI lints: `node <rap-runtime>/.github/ci/pin-deps.mjs`, `npm run check`,
+`node <rap-runtime>/.github/ci/pin-deps.mjs clean`.
 
 The required status checks of the branch protection are the job names of
 `ci`: `check / abaplint (./abaplint.jsonc)`, `check / abaplint

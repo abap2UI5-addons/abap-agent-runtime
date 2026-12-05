@@ -149,7 +149,13 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
 
     DATA lt_message TYPE string_table.
 
-    DATA(lv_model) = setting( z2ui5_cl_agent_settings=>cs_llm-model ).
+    DATA lv_model TYPE string.
+      DATA temp10 LIKE LINE OF lt_message.
+    DATA ls_message LIKE LINE OF is_request-t_message.
+      DATA temp11 LIKE LINE OF lt_message.
+    DATA temp12 TYPE i.
+          DATA lx TYPE REF TO cx_root.
+    lv_model = setting( z2ui5_cl_agent_settings=>cs_llm-model ).
     IF lv_model IS INITIAL.
       RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
         EXPORTING
@@ -166,16 +172,22 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
 
     " the system prompt is the first message - this API has no field for it
     IF is_request-system IS NOT INITIAL.
-      INSERT |\{"role":"system","content":{ z2ui5_cl_agent_viewxml=>json_string( is_request-system ) }\}| INTO TABLE lt_message.
+      temp10 = |\{"role":"system","content":{ z2ui5_cl_agent_viewxml=>json_string( is_request-system ) }\}|.
+      INSERT temp10 INTO TABLE lt_message.
     ENDIF.
-    LOOP AT is_request-t_message INTO DATA(ls_message).
-      INSERT |\{"role":{ z2ui5_cl_agent_viewxml=>json_string( ls_message-role ) }| &&
-             |,"content":{ z2ui5_cl_agent_viewxml=>json_string( ls_message-content ) }\}| INTO TABLE lt_message.
+    LOOP AT is_request-t_message INTO ls_message.
+      temp11 = |\{"role":{ z2ui5_cl_agent_viewxml=>json_string( ls_message-role ) }| &&
+|,"content":{ z2ui5_cl_agent_viewxml=>json_string( ls_message-content ) }\}|.
+      INSERT temp11 INTO TABLE lt_message.
     ENDLOOP.
 
+    IF is_request-max_tokens > 0.
+      temp12 = is_request-max_tokens.
+    ELSE.
+      temp12 = z2ui5_cl_agent_llm=>c_default_max_tokens.
+    ENDIF.
     result = |\{"model":{ z2ui5_cl_agent_viewxml=>json_string( lv_model ) }| &&
-             |,"max_completion_tokens":{ COND i( WHEN is_request-max_tokens > 0 THEN is_request-max_tokens
-                                                  ELSE z2ui5_cl_agent_llm=>c_default_max_tokens ) }| &&
+             |,"max_completion_tokens":{ temp12 }| &&
              |,"messages":[{ concat_lines_of( table = lt_message
                                               sep   = `,` ) }]|.
     IF is_request-schema IS NOT INITIAL.
@@ -183,7 +195,7 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
       " is a readable error here and not a 400 from the service
       TRY.
           z2ui5_cl_agent_ajs=>parse( is_request-schema ).
-        CATCH cx_root INTO DATA(lx).
+        CATCH cx_root INTO lx.
           RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
             EXPORTING
               kind     = z2ui5_cx_agent_llm=>cs_kind-config
@@ -198,11 +210,20 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD build_request.
+    DATA temp13 TYPE string.
+    DATA temp14 TYPE z2ui5_if_agent_llm_http=>ty_s_header.
+    DATA lv_key TYPE string.
+      DATA temp15 TYPE z2ui5_if_agent_llm_http=>ty_s_header.
 
     result-body = build_body( is_request ).
     result-destination = setting( z2ui5_cl_agent_settings=>cs_llm-destination ).
+    IF result-destination IS INITIAL.
+      temp13 = c_default_url.
+    ELSE.
+      temp13 = c_default_path.
+    ENDIF.
     result-url = setting( item          = z2ui5_cl_agent_settings=>cs_llm-url
-                          default_value = COND #( WHEN result-destination IS INITIAL THEN c_default_url ELSE c_default_path ) ).
+                          default_value = temp13 ).
     TRY.
         result-timeout = setting( item          = z2ui5_cl_agent_settings=>cs_llm-timeout
                                   default_value = |{ c_default_timeout }| ).
@@ -213,12 +234,16 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
       result-timeout = c_default_timeout.
     ENDIF.
 
-    INSERT VALUE #( name  = `content-type`
-                    value = `application/json` ) INTO TABLE result-t_header.
-    DATA(lv_key) = z2ui5_cl_agent_settings=>get_llm_key( ).
+    CLEAR temp14.
+    temp14-name = `content-type`.
+    temp14-value = `application/json`.
+    INSERT temp14 INTO TABLE result-t_header.
+    lv_key = z2ui5_cl_agent_settings=>get_llm_key( ).
     IF lv_key IS NOT INITIAL.
-      INSERT VALUE #( name  = `Authorization`
-                      value = |Bearer { lv_key }| ) INTO TABLE result-t_header.
+      CLEAR temp15.
+      temp15-name = `Authorization`.
+      temp15-value = |Bearer { lv_key }|.
+      INSERT temp15 INTO TABLE result-t_header.
     ENDIF.
 
   ENDMETHOD.
@@ -226,6 +251,8 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
   METHOD parse_response.
 
     DATA lo_json TYPE REF TO z2ui5_if_agent_ajs.
+      DATA temp1 TYPE xsdboolean.
+        DATA lx TYPE REF TO cx_root.
 
     TRY.
         lo_json = z2ui5_cl_agent_ajs=>parse( is_response-body ).
@@ -234,6 +261,7 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
     ENDTRY.
 
     IF is_response-status <> 200.
+      temp1 = boolc( is_response-status = 408 OR is_response-status = 429 OR is_response-status >= 500 ).
       RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
         EXPORTING
           kind        = z2ui5_cx_agent_llm=>cs_kind-http
@@ -241,7 +269,7 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
                         error_text( io_json = lo_json
                                     body    = is_response-body )
           http_status = is_response-status
-          retryable   = xsdbool( is_response-status = 408 OR is_response-status = 429 OR is_response-status >= 500 ).
+          retryable   = temp1.
     ENDIF.
 
     IF lo_json IS NOT BOUND.
@@ -266,7 +294,7 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
         IF result-text IS INITIAL AND lo_json->get_string( `/choices/1/message/refusal` ) IS NOT INITIAL.
           result-stop_reason = z2ui5_if_agent_llm=>cs_stop-refusal.
         ENDIF.
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
           EXPORTING
             kind     = z2ui5_cx_agent_llm=>cs_kind-response
@@ -289,8 +317,10 @@ CLASS z2ui5_cl_agent_llm_openai IMPLEMENTATION.
 
   METHOD z2ui5_if_agent_llm~chat.
 
-    DATA(ls_http) = build_request( is_request ).
-    DATA(ls_response) = z2ui5_cl_agent_llm=>get_http( )->post( ls_http ).
+    DATA ls_http TYPE z2ui5_if_agent_llm_http=>ty_s_request.
+    DATA ls_response TYPE z2ui5_if_agent_llm_http=>ty_s_response.
+    ls_http = build_request( is_request ).
+    ls_response = z2ui5_cl_agent_llm=>get_http( )->post( ls_http ).
     result = parse_response( ls_response ).
 
   ENDMETHOD.

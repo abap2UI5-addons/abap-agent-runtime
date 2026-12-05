@@ -144,8 +144,10 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
     DATA li_inner TYPE REF TO z2ui5_if_agent_llm.
     " stays unbound - only its type is read (rtti_get_ref_type_name)
     DATA li_llm TYPE REF TO z2ui5_if_agent_llm.
+    DATA lv_intf TYPE string.
+        DATA lx TYPE REF TO cx_root.
 
-    result = NEW #( ).
+    CREATE OBJECT result.
     result->mv_provider = get_provider( ).
     IF gi_double IS BOUND.
       result->mi_inner = gi_double.
@@ -161,7 +163,7 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
           text = |no language model is configured - an agent administrator sets an API key or a destination | &&
                  |in the agent settings ({ z2ui5_cl_agent_settings=>get_admin_app( ) }, "Language model")|.
     ENDIF.
-    DATA(lv_intf) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_llm ).
+    lv_intf = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_llm ).
     IF z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = result->mv_provider
                                                               intf  = lv_intf ) = abap_false.
       RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
@@ -172,7 +174,7 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
     TRY.
         CREATE OBJECT li_inner TYPE (result->mv_provider).
         result->mi_inner = li_inner.
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
           EXPORTING
             kind     = z2ui5_cx_agent_llm=>cs_kind-config
@@ -187,6 +189,16 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
     DATA li_http TYPE REF TO z2ui5_if_agent_llm_http.
     DATA lt_class TYPE string_table.
     DATA lo_self TYPE REF TO z2ui5_cl_agent_llm.
+    DATA lv_prefix TYPE string.
+    DATA temp12 TYPE string_table.
+    DATA temp4 LIKE LINE OF temp12.
+    DATA temp5 LIKE LINE OF temp12.
+    DATA lv_intf TYPE string.
+    DATA lv_class LIKE LINE OF lt_class.
+    DATA temp14 TYPE string.
+    DATA temp15 TYPE string.
+    DATA temp6 TYPE string.
+    DATA temp7 TYPE string.
 
     IF gi_http IS BOUND.
       result = gi_http.
@@ -195,11 +207,16 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
     " the two entries ship on different branches (standard / cloud), so they
     " are named, not referenced - behind the prefix of this class's own name,
     " which a namespace rename carries along
-    DATA(lv_prefix) = substring_before( val = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_self )
+    lv_prefix = substring_before( val = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_self )
                                         sub = `CL_AGENT_LLM` ).
-    lt_class = VALUE #( ( lv_prefix && `CL_AGENT_LLM_STD` ) ( lv_prefix && `CL_AGENT_LLM_CLOUD` ) ).
-    DATA(lv_intf) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_http ).
-    LOOP AT lt_class INTO DATA(lv_class).
+    CLEAR temp12.
+    temp4 = lv_prefix && `CL_AGENT_LLM_STD`.
+    INSERT temp4 INTO TABLE temp12.
+    temp5 = lv_prefix && `CL_AGENT_LLM_CLOUD`.
+    INSERT temp5 INTO TABLE temp12.
+    lt_class = temp12.
+    lv_intf = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_http ).
+    LOOP AT lt_class INTO lv_class.
       IF z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = lv_class
                                                                 intf  = lv_intf ) = abap_false.
         CONTINUE.
@@ -212,11 +229,21 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
           " the other platform's class - try the next
       ENDTRY.
     ENDLOOP.
+    CLEAR temp14.
+    READ TABLE lt_class INTO temp15 INDEX 1.
+    IF sy-subrc = 0.
+      temp14 = temp15.
+    ENDIF.
+    CLEAR temp6.
+    READ TABLE lt_class INTO temp7 INDEX 2.
+    IF sy-subrc = 0.
+      temp6 = temp7.
+    ENDIF.
     RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
       EXPORTING
         kind = z2ui5_cx_agent_llm=>cs_kind-config
         text = |no HTTP transport for the language model - install the branch of your platform | &&
-               |(standard: { VALUE string( lt_class[ 1 ] OPTIONAL ) }, cloud: { VALUE string( lt_class[ 2 ] OPTIONAL ) })|.
+               |(standard: { temp14 }, cloud: { temp6 })|.
 
   ENDMETHOD.
 
@@ -224,7 +251,11 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
 
     DATA lx TYPE REF TO z2ui5_cx_agent_llm.
 
-    DATA(ls_request) = is_request.
+    DATA ls_request LIKE is_request.
+    DATA lv_start TYPE timestampl.
+              DATA lx_parse TYPE REF TO cx_root.
+        DATA lx_provider TYPE REF TO cx_root.
+    ls_request = is_request.
     IF ls_request-effort IS INITIAL.
       ls_request-effort = to_lower( z2ui5_cl_agent_settings=>get_llm( z2ui5_cl_agent_settings=>cs_llm-effort ) ).
     ENDIF.
@@ -242,7 +273,7 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
       ls_request-max_tokens = c_default_max_tokens.
     ENDIF.
 
-    DATA(lv_start) = z2ui5_cl_ui5_util_context=>time_get_timestampl( ).
+    lv_start = z2ui5_cl_ui5_util_context=>time_get_timestampl( ).
     TRY.
         result = mi_inner->chat( ls_request ).
 
@@ -281,7 +312,7 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
           TRY.
               result-json = z2ui5_cl_agent_ajs=>parse( iv_json            = result-text
                                                    iv_keep_item_order = abap_true ).
-            CATCH cx_root INTO DATA(lx_parse).
+            CATCH cx_root INTO lx_parse.
               RAISE EXCEPTION TYPE z2ui5_cx_agent_llm
                 EXPORTING
                   kind     = z2ui5_cx_agent_llm=>cs_kind-response
@@ -303,13 +334,11 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
                                  time_to   = z2ui5_cl_ui5_util_context=>time_get_timestampl( ) )
                error       = |{ lx->kind }: { lx->get_text( ) }| ).
         RAISE EXCEPTION lx.
-      CATCH cx_root INTO DATA(lx_provider).
+      CATCH cx_root INTO lx_provider.
         " a provider of your own may fail with anything (a conversion,
         " CX_SY_NO_HANDLER): audited and raised as the one exception the
         " callers handle - generate( ) of generative UI promises never to raise
-        lx = NEW #( kind     = z2ui5_cx_agent_llm=>cs_kind-response
-                    text     = |the language model provider { mv_provider } failed - { lx_provider->get_text( ) }|
-                    previous = lx_provider ).
+        CREATE OBJECT lx EXPORTING kind = z2ui5_cx_agent_llm=>cs_kind-response text = |the language model provider { mv_provider } failed - { lx_provider->get_text( ) }| previous = lx_provider.
         audit( is_request  = ls_request
                is_response = result
                ms          = z2ui5_cl_ui5_util_context=>time_diff_milliseconds(
@@ -325,9 +354,24 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
 
     DATA lt_message TYPE string_table.
 
-    DATA(lv_args) = |\{"model":{ z2ui5_cl_agent_viewxml=>json_string( is_response-model ) }| &&
+    DATA temp16 TYPE string.
+    DATA lv_args TYPE string.
+      DATA lv_room TYPE i.
+      DATA lv_omitted TYPE i.
+      DATA lv_index TYPE i.
+        DATA ls_message TYPE z2ui5_if_agent_llm=>ty_s_message.
+        DATA lv_message TYPE string.
+      DATA temp17 TYPE string.
+    DATA temp18 TYPE z2ui5_cl_agent_audit=>ty_s_entry.
+    DATA temp8 TYPE z2ui5_cl_agent_audit=>ty_s_entry-outcome.
+    IF is_request-schema IS NOT INITIAL.
+      temp16 = `true`.
+    ELSE.
+      temp16 = `false`.
+    ENDIF.
+    lv_args = |\{"model":{ z2ui5_cl_agent_viewxml=>json_string( is_response-model ) }| &&
                     |,"effort":{ z2ui5_cl_agent_viewxml=>json_string( is_request-effort ) }| &&
-                    |,"structured":{ COND string( WHEN is_request-schema IS NOT INITIAL THEN `true` ELSE `false` ) }| &&
+                    |,"structured":{ temp16 }| &&
                     |,"stop_reason":{ z2ui5_cl_agent_viewxml=>json_string( is_response-stop_reason ) }| &&
                     |,"input_tokens":{ is_response-usage-input_tokens }| &&
                     |,"output_tokens":{ is_response-usage-output_tokens }| &&
@@ -346,12 +390,12 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
       lv_args = |{ lv_args },"answer":{ z2ui5_cl_agent_viewxml=>json_string( z2ui5_cl_agent_viewxml=>cut( val = is_response-text
                                                                                                          len = c_audit_text ) ) }|.
       " room for ,"messages":[...],"messages_omitted":<n>} after the answer
-      DATA(lv_room) = z2ui5_cl_agent_audit=>c_max_args - strlen( lv_args ) - 50.
-      DATA(lv_omitted) = 0.
-      DATA(lv_index) = lines( is_request-t_message ).
+      lv_room = z2ui5_cl_agent_audit=>c_max_args - strlen( lv_args ) - 50.
+      lv_omitted = 0.
+      lv_index = lines( is_request-t_message ).
       WHILE lv_index > 0.
-        READ TABLE is_request-t_message INTO DATA(ls_message) INDEX lv_index.
-        DATA(lv_message) = |\{"role":{ z2ui5_cl_agent_viewxml=>json_string( ls_message-role ) }| &&
+        READ TABLE is_request-t_message INTO ls_message INDEX lv_index.
+        lv_message = |\{"role":{ z2ui5_cl_agent_viewxml=>json_string( ls_message-role ) }| &&
                            |,"content":{ z2ui5_cl_agent_viewxml=>json_string( z2ui5_cl_agent_viewxml=>cut( val = ls_message-content
                                                                                                             len = c_audit_text ) ) }\}|.
         IF lv_omitted = 0 AND strlen( lv_message ) + 1 <= lv_room.
@@ -362,20 +406,30 @@ CLASS z2ui5_cl_agent_llm IMPLEMENTATION.
         ENDIF.
         lv_index = lv_index - 1.
       ENDWHILE.
+      IF lv_omitted > 0.
+        temp17 = |,"messages_omitted":{ lv_omitted }|.
+      ELSE.
+        CLEAR temp17.
+      ENDIF.
       lv_args = |{ lv_args },"messages":[{ concat_lines_of( table = lt_message
                                                             sep   = `,` ) }]| &&
-                |{ COND #( WHEN lv_omitted > 0 THEN |,"messages_omitted":{ lv_omitted }| ) }|.
+                |{ temp17 }|.
     ENDIF.
 
-    z2ui5_cl_agent_audit=>log( VALUE #( app       = is_request-app
-                                        operation = `llm`
-                                        event     = is_request-purpose
-                                        args      = |{ lv_args }\}|
-                                        outcome   = COND #( WHEN error IS INITIAL
-                                                            THEN z2ui5_cl_agent_audit=>cs_outcome-ok
-                                                            ELSE z2ui5_cl_agent_audit=>cs_outcome-error )
-                                        text      = error
-                                        client    = mv_provider ) ).
+    CLEAR temp18.
+    temp18-app = is_request-app.
+    temp18-operation = `llm`.
+    temp18-event = is_request-purpose.
+    temp18-args = |{ lv_args }\}|.
+    IF error IS INITIAL.
+      temp8 = z2ui5_cl_agent_audit=>cs_outcome-ok.
+    ELSE.
+      temp8 = z2ui5_cl_agent_audit=>cs_outcome-error.
+    ENDIF.
+    temp18-outcome = temp8.
+    temp18-text = error.
+    temp18-client = mv_provider.
+    z2ui5_cl_agent_audit=>log( temp18 ).
 
   ENDMETHOD.
 

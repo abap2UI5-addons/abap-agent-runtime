@@ -70,12 +70,13 @@ CLASS ltcl_openai IMPLEMENTATION.
                                       value = `test-key` ).
     z2ui5_cl_agent_settings=>set_llm( item  = z2ui5_cl_agent_settings=>cs_llm-model
                                       value = `test-model` ).
-    mo_http = NEW #( ).
-    mo_http->ms_answer = VALUE #( status = 200
-                                  body   = `{"id":"chatcmpl-1","object":"chat.completion","model":"test-model-2026",` &&
-                                           `"choices":[{"index":0,"message":{"role":"assistant","content":"{\"a\":\"b\"}","refusal":null},` &&
-                                           `"finish_reason":"stop"}],` &&
-                                           `"usage":{"prompt_tokens":120,"completion_tokens":30,"prompt_tokens_details":{"cached_tokens":100}}}` ).
+    CREATE OBJECT mo_http.
+    CLEAR mo_http->ms_answer.
+    mo_http->ms_answer-status = 200.
+    mo_http->ms_answer-body = `{"id":"chatcmpl-1","object":"chat.completion","model":"test-model-2026",` &&
+`"choices":[{"index":0,"message":{"role":"assistant","content":"{\"a\":\"b\"}","refusal":null},` &&
+`"finish_reason":"stop"}],` &&
+`"usage":{"prompt_tokens":120,"completion_tokens":30,"prompt_tokens_details":{"cached_tokens":100}}}`.
     z2ui5_cl_agent_llm=>set_http( mo_http ).
 
   ENDMETHOD.
@@ -88,19 +89,27 @@ CLASS ltcl_openai IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD request.
+    DATA temp1 TYPE z2ui5_if_agent_llm=>ty_t_message.
+    DATA temp2 LIKE LINE OF temp1.
 
-    result = VALUE #( purpose    = `test`
-                      system     = `You answer in JSON.`
-                      schema     = `{"type":"object","additionalProperties":false,"required":["a"],"properties":{"a":{"type":"string"}}}`
-                      effort     = `low`
-                      max_tokens = 16000
-                      t_message  = VALUE #( ( role = `user` content = `say "b"` ) ) ).
+    CLEAR result.
+    result-purpose = `test`.
+    result-system = `You answer in JSON.`.
+    result-schema = `{"type":"object","additionalProperties":false,"required":["a"],"properties":{"a":{"type":"string"}}}`.
+    result-effort = `low`.
+    result-max_tokens = 16000.
+    CLEAR temp1.
+    temp2-role = `user`.
+    temp2-content = `say "b"`.
+    INSERT temp2 INTO TABLE temp1.
+    result-t_message = temp1.
 
   ENDMETHOD.
 
   METHOD header.
 
-    READ TABLE mo_http->ms_sent-t_header INTO DATA(ls_header) WITH KEY name = name. "#EC CI_SORTSEQ
+    DATA ls_header TYPE z2ui5_if_agent_llm_http=>ty_s_header.
+    READ TABLE mo_http->ms_sent-t_header INTO ls_header WITH KEY name = name. "#EC CI_SORTSEQ
     IF sy-subrc = 0.
       result = ls_header-value.
     ENDIF.
@@ -109,9 +118,12 @@ CLASS ltcl_openai IMPLEMENTATION.
 
   METHOD request_shape.
 
-    NEW z2ui5_cl_agent_llm_openai( )->z2ui5_if_agent_llm~chat( request( ) ).
+    DATA temp1 TYPE REF TO z2ui5_cl_agent_llm_openai.
+    DATA ls_sent LIKE mo_http->ms_sent.
+    CREATE OBJECT temp1 TYPE z2ui5_cl_agent_llm_openai.
+    temp1->z2ui5_if_agent_llm~chat( request( ) ).
 
-    DATA(ls_sent) = mo_http->ms_sent.
+    ls_sent = mo_http->ms_sent.
     cl_abap_unit_assert=>assert_equals( act = ls_sent-url
                                         exp = `https://api.openai.com/v1/chat/completions` ).
     cl_abap_unit_assert=>assert_equals( act = header( `Authorization` )
@@ -131,18 +143,22 @@ CLASS ltcl_openai IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD settings_apply.
+    DATA ls_request TYPE z2ui5_if_agent_llm=>ty_s_request.
+    DATA temp2 TYPE REF TO z2ui5_cl_agent_llm_openai.
+    DATA ls_sent LIKE mo_http->ms_sent.
 
     z2ui5_cl_agent_settings=>set_llm( item  = z2ui5_cl_agent_settings=>cs_llm-destination
                                       value = `MY_GATEWAY` ).
     z2ui5_cl_agent_settings=>set_llm( item  = z2ui5_cl_agent_settings=>cs_llm-timeout
                                       value = `30` ).
     z2ui5_cl_agent_settings=>set_llm( z2ui5_cl_agent_settings=>cs_llm-key ).
-    DATA(ls_request) = request( ).
+    ls_request = request( ).
     CLEAR ls_request-schema.
     CLEAR ls_request-system.
-    NEW z2ui5_cl_agent_llm_openai( )->z2ui5_if_agent_llm~chat( ls_request ).
+    CREATE OBJECT temp2 TYPE z2ui5_cl_agent_llm_openai.
+    temp2->z2ui5_if_agent_llm~chat( ls_request ).
 
-    DATA(ls_sent) = mo_http->ms_sent.
+    ls_sent = mo_http->ms_sent.
     cl_abap_unit_assert=>assert_equals( act = ls_sent-destination
                                         exp = `MY_GATEWAY` ).
     cl_abap_unit_assert=>assert_equals( act = ls_sent-url
@@ -158,12 +174,15 @@ CLASS ltcl_openai IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD model_is_mandatory.
+        DATA temp3 TYPE REF TO z2ui5_cl_agent_llm_openai.
+        DATA lx TYPE REF TO z2ui5_cx_agent_llm.
 
     z2ui5_cl_agent_settings=>set_llm( z2ui5_cl_agent_settings=>cs_llm-model ).
     TRY.
-        NEW z2ui5_cl_agent_llm_openai( )->z2ui5_if_agent_llm~chat( request( ) ).
+        CREATE OBJECT temp3 TYPE z2ui5_cl_agent_llm_openai.
+        temp3->z2ui5_if_agent_llm~chat( request( ) ).
         cl_abap_unit_assert=>fail( `no model must raise` ).
-      CATCH z2ui5_cx_agent_llm INTO DATA(lx).
+      CATCH z2ui5_cx_agent_llm INTO lx.
         cl_abap_unit_assert=>assert_equals( act = lx->kind
                                             exp = z2ui5_cx_agent_llm=>cs_kind-config ).
     ENDTRY.
@@ -174,7 +193,10 @@ CLASS ltcl_openai IMPLEMENTATION.
 
   METHOD answer_read.
 
-    DATA(ls_answer) = NEW z2ui5_cl_agent_llm_openai( )->z2ui5_if_agent_llm~chat( request( ) ).
+    DATA ls_answer TYPE z2ui5_if_agent_llm=>ty_s_response.
+    DATA temp3 TYPE REF TO z2ui5_cl_agent_llm_openai.
+    CREATE OBJECT temp3 TYPE z2ui5_cl_agent_llm_openai.
+    ls_answer = temp3->z2ui5_if_agent_llm~chat( request( ) ).
 
     cl_abap_unit_assert=>assert_equals( act = ls_answer-text
                                         exp = `{"a":"b"}` ).
@@ -198,10 +220,11 @@ CLASS ltcl_openai IMPLEMENTATION.
     " as an installation uses it: named as the provider class, created and
     " wrapped by z2ui5_cl_agent_llm, the structured answer parsed
     DATA lo_provider TYPE REF TO z2ui5_cl_agent_llm_openai.
+    DATA ls_answer TYPE z2ui5_if_agent_llm=>ty_s_response.
     z2ui5_cl_agent_settings=>set_llm( item  = z2ui5_cl_agent_settings=>cs_llm-provider
                                       value = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_provider ) ).
 
-    DATA(ls_answer) = z2ui5_cl_agent_llm=>create( )->chat( request( ) ).
+    ls_answer = z2ui5_cl_agent_llm=>create( )->chat( request( ) ).
 
     cl_abap_unit_assert=>assert_bound( ls_answer-json ).
     cl_abap_unit_assert=>assert_equals( act = ls_answer-json->get_string( `/a` )
@@ -214,12 +237,14 @@ CLASS ltcl_openai IMPLEMENTATION.
   METHOD refusal_through_wrapper.
 
     DATA lo_provider TYPE REF TO z2ui5_cl_agent_llm_openai.
+    DATA ls_answer TYPE z2ui5_if_agent_llm=>ty_s_response.
+        DATA lx TYPE REF TO z2ui5_cx_agent_llm.
 
     " content null, the reason in message.refusal, finish_reason stop
     mo_http->ms_answer-body = `{"id":"chatcmpl-2","model":"test-model","choices":[{"index":0,` &&
                               `"message":{"role":"assistant","content":null,"refusal":"I cannot help with that."},` &&
                               `"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":0}}`.
-    DATA(ls_answer) = z2ui5_cl_agent_llm_openai=>parse_response( mo_http->ms_answer ).
+    ls_answer = z2ui5_cl_agent_llm_openai=>parse_response( mo_http->ms_answer ).
     cl_abap_unit_assert=>assert_equals( act = ls_answer-stop_reason
                                         exp = z2ui5_if_agent_llm=>cs_stop-refusal ).
 
@@ -228,7 +253,7 @@ CLASS ltcl_openai IMPLEMENTATION.
     TRY.
         z2ui5_cl_agent_llm=>create( )->chat( request( ) ).
         cl_abap_unit_assert=>fail( `a refusal is never an answer` ).
-      CATCH z2ui5_cx_agent_llm INTO DATA(lx).
+      CATCH z2ui5_cx_agent_llm INTO lx.
         cl_abap_unit_assert=>assert_equals( act = lx->kind
                                             exp = z2ui5_cx_agent_llm=>cs_kind-refusal ).
     ENDTRY.
@@ -245,6 +270,7 @@ CLASS ltcl_openai IMPLEMENTATION.
   METHOD cut_off_through_wrapper.
 
     DATA lo_provider TYPE REF TO z2ui5_cl_agent_llm_openai.
+        DATA lx TYPE REF TO z2ui5_cx_agent_llm.
     z2ui5_cl_agent_settings=>set_llm( item  = z2ui5_cl_agent_settings=>cs_llm-provider
                                       value = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_provider ) ).
     mo_http->ms_answer-body = `{"id":"chatcmpl-4","model":"test-model","choices":[{"index":0,` &&
@@ -252,7 +278,7 @@ CLASS ltcl_openai IMPLEMENTATION.
     TRY.
         z2ui5_cl_agent_llm=>create( )->chat( request( ) ).
         cl_abap_unit_assert=>fail( `a cut-off answer is never parsed` ).
-      CATCH z2ui5_cx_agent_llm INTO DATA(lx).
+      CATCH z2ui5_cx_agent_llm INTO lx.
         cl_abap_unit_assert=>assert_equals( act = lx->kind
                                             exp = z2ui5_cx_agent_llm=>cs_kind-max_tokens ).
     ENDTRY.
@@ -260,14 +286,19 @@ CLASS ltcl_openai IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD rate_limit_retryable.
+        DATA temp4 TYPE REF TO z2ui5_cl_agent_llm_openai.
+        DATA lx TYPE REF TO z2ui5_cx_agent_llm.
+        DATA temp5 TYPE REF TO z2ui5_cl_agent_llm_openai.
 
-    mo_http->ms_answer = VALUE #( status = 429
-                                  reason = `Too Many Requests`
-                                  body   = `{"error":{"message":"slow down","type":"rate_limit_error"}}` ).
+    CLEAR mo_http->ms_answer.
+    mo_http->ms_answer-status = 429.
+    mo_http->ms_answer-reason = `Too Many Requests`.
+    mo_http->ms_answer-body = `{"error":{"message":"slow down","type":"rate_limit_error"}}`.
     TRY.
-        NEW z2ui5_cl_agent_llm_openai( )->z2ui5_if_agent_llm~chat( request( ) ).
+        CREATE OBJECT temp4 TYPE z2ui5_cl_agent_llm_openai.
+        temp4->z2ui5_if_agent_llm~chat( request( ) ).
         cl_abap_unit_assert=>fail( `429 must raise` ).
-      CATCH z2ui5_cx_agent_llm INTO DATA(lx).
+      CATCH z2ui5_cx_agent_llm INTO lx.
         cl_abap_unit_assert=>assert_equals( act = lx->http_status
                                             exp = 429 ).
         cl_abap_unit_assert=>assert_true( lx->retryable ).
@@ -275,10 +306,12 @@ CLASS ltcl_openai IMPLEMENTATION.
                                              exp = `*HTTP 429*slow down*` ).
     ENDTRY.
 
-    mo_http->ms_answer = VALUE #( status = 400
-                                  body   = `{"error":{"message":"bad schema","type":"invalid_request_error"}}` ).
+    CLEAR mo_http->ms_answer.
+    mo_http->ms_answer-status = 400.
+    mo_http->ms_answer-body = `{"error":{"message":"bad schema","type":"invalid_request_error"}}`.
     TRY.
-        NEW z2ui5_cl_agent_llm_openai( )->z2ui5_if_agent_llm~chat( request( ) ).
+        CREATE OBJECT temp5 TYPE z2ui5_cl_agent_llm_openai.
+        temp5->z2ui5_if_agent_llm~chat( request( ) ).
         cl_abap_unit_assert=>fail( `400 must raise` ).
       CATCH z2ui5_cx_agent_llm INTO lx.
         cl_abap_unit_assert=>assert_false( lx->retryable ).
@@ -289,23 +322,30 @@ CLASS ltcl_openai IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD error_as_text.
+        DATA temp6 TYPE REF TO z2ui5_cl_agent_llm_openai.
+        DATA lx TYPE REF TO z2ui5_cx_agent_llm.
+        DATA temp7 TYPE REF TO z2ui5_cl_agent_llm_openai.
 
     " Ollama: the error is a plain string
-    mo_http->ms_answer = VALUE #( status = 404
-                                  body   = `{"error":"model 'nope' not found"}` ).
+    CLEAR mo_http->ms_answer.
+    mo_http->ms_answer-status = 404.
+    mo_http->ms_answer-body = `{"error":"model 'nope' not found"}`.
     TRY.
-        NEW z2ui5_cl_agent_llm_openai( )->z2ui5_if_agent_llm~chat( request( ) ).
+        CREATE OBJECT temp6 TYPE z2ui5_cl_agent_llm_openai.
+        temp6->z2ui5_if_agent_llm~chat( request( ) ).
         cl_abap_unit_assert=>fail( `404 must raise` ).
-      CATCH z2ui5_cx_agent_llm INTO DATA(lx).
+      CATCH z2ui5_cx_agent_llm INTO lx.
         cl_abap_unit_assert=>assert_char_cp( act = lx->get_text( )
                                              exp = `*HTTP 404*model 'nope' not found*` ).
     ENDTRY.
 
     " a proxy's page: no JSON at all - the start of the body
-    mo_http->ms_answer = VALUE #( status = 502
-                                  body   = `<html>Bad Gateway</html>` ).
+    CLEAR mo_http->ms_answer.
+    mo_http->ms_answer-status = 502.
+    mo_http->ms_answer-body = `<html>Bad Gateway</html>`.
     TRY.
-        NEW z2ui5_cl_agent_llm_openai( )->z2ui5_if_agent_llm~chat( request( ) ).
+        CREATE OBJECT temp7 TYPE z2ui5_cl_agent_llm_openai.
+        temp7->z2ui5_if_agent_llm~chat( request( ) ).
         cl_abap_unit_assert=>fail( `502 must raise` ).
       CATCH z2ui5_cx_agent_llm INTO lx.
         cl_abap_unit_assert=>assert_true( lx->retryable ).
@@ -316,12 +356,16 @@ CLASS ltcl_openai IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD no_choice_is_no_answer.
+        DATA temp8 TYPE REF TO z2ui5_cl_agent_llm_openai.
+        DATA lx TYPE REF TO z2ui5_cx_agent_llm.
+        DATA temp9 TYPE REF TO z2ui5_cl_agent_llm_openai.
 
     mo_http->ms_answer-body = `{"error":{"message":"upstream unavailable"}}`.
     TRY.
-        NEW z2ui5_cl_agent_llm_openai( )->z2ui5_if_agent_llm~chat( request( ) ).
+        CREATE OBJECT temp8 TYPE z2ui5_cl_agent_llm_openai.
+        temp8->z2ui5_if_agent_llm~chat( request( ) ).
         cl_abap_unit_assert=>fail( `a 200 without a choice must raise` ).
-      CATCH z2ui5_cx_agent_llm INTO DATA(lx).
+      CATCH z2ui5_cx_agent_llm INTO lx.
         cl_abap_unit_assert=>assert_equals( act = lx->kind
                                             exp = z2ui5_cx_agent_llm=>cs_kind-response ).
         cl_abap_unit_assert=>assert_char_cp( act = lx->get_text( )
@@ -330,7 +374,8 @@ CLASS ltcl_openai IMPLEMENTATION.
 
     mo_http->ms_answer-body = `not json`.
     TRY.
-        NEW z2ui5_cl_agent_llm_openai( )->z2ui5_if_agent_llm~chat( request( ) ).
+        CREATE OBJECT temp9 TYPE z2ui5_cl_agent_llm_openai.
+        temp9->z2ui5_if_agent_llm~chat( request( ) ).
         cl_abap_unit_assert=>fail( `no JSON must raise` ).
       CATCH z2ui5_cx_agent_llm INTO lx.
         cl_abap_unit_assert=>assert_equals( act = lx->kind
